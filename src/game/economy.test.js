@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { reducer, initialState, costOf, isUnlocked, incomeFor, proximityFactor, popFactor, incomePerSecond, impacts, START_MONEY } from './economy.js';
+import { TIERS, TIER_BY_ID } from './tiers.js';
+
+const place = { zip: '90292', name: 'Marina Del Rey', state: 'CA', lat: 33.98, lng: -118.45, population: 21000 };
+const start = () => reducer(initialState, { type: 'start', place });
+
+test('closer to homes pays more', () => {
+  assert.equal(proximityFactor(50), 2);
+  assert.equal(proximityFactor(null), 0.5);
+  assert.ok(proximityFactor(300) > proximityFactor(900));
+  assert.ok(incomeFor(TIERS[0], 21000, 200) > incomeFor(TIERS[0], 21000, 1500));
+});
+
+test('bigger zip codes pay more', () => {
+  assert.ok(popFactor(100000) > popFactor(20000));
+  assert.ok(popFactor(20000) > popFactor(500));
+});
+
+test('only the smallest tier is unlocked at the start', () => {
+  assert.deepEqual(TIERS.map((t) => isUnlocked(t, START_MONEY)), [true, false, false, false, false]);
+});
+
+test('placing charges the price, raises the next price and starts income', () => {
+  let s = start();
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'wetland', distance: 200 });
+  assert.equal(s.centers.length, 1);
+  assert.equal(s.money, START_MONEY - TIER_BY_ID.edge.cost);
+  assert.ok(costOf(TIER_BY_ID.edge, 1) > TIER_BY_ID.edge.cost);
+  assert.ok(incomePerSecond(s) > 0);
+  assert.ok(s.wildlife > TIER_BY_ID.edge.wildlife, 'wetland holds more wildlife than average');
+  const before = s.money;
+  s = reducer(s, { type: 'tick' });
+  assert.equal(s.money, before + incomePerSecond(s));
+  assert.ok(s.residentsLeft > 0);
+});
+
+test('cannot place what you cannot afford or have not unlocked', () => {
+  const s = start();
+  assert.equal(reducer(s, { type: 'place', tierId: 'giga', lng: 0, lat: 0, nature: 'open', distance: null }), s);
+  const broke = { ...s, money: 1 };
+  assert.equal(reducer(broke, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'open', distance: null }), broke);
+});
+
+test('the game ends when everyone has left', () => {
+  let s = { ...start(), exodusTarget: place.population, residentsLeft: place.population - 1 };
+  s = reducer(s, { type: 'tick' });
+  assert.equal(s.phase, 'ended');
+  assert.equal(s.endReason, 'empty');
+  assert.equal(impacts(s).residentsLeft, place.population);
+});
