@@ -47,13 +47,35 @@ residents and labels it as such.
   Each purchase of a tier raises its price by 15%; bigger tiers unlock as your
   budget grows.
 - **Consequences** (`src/game/tiers.js`): wildlife, water, power and residents
-  leaving. The per-megawatt constants are rough public ballparks, not measurements.
+  leaving. See [Where the numbers come from](#where-the-numbers-come-from).
 - **Sound** (`src/audio/`): everything is generated in the browser with the Web
   Audio API; there are no audio files. Wind, surf, songbirds and gulls play until
   you build. Each megawatt adds transformer hum and fan roar and takes birdsong
   away, with equipment alarms beeping more often. Placing a facility plays a
   whoosh, a thud and reversing trucks, then the neighbors' cars driving off.
 - **Sprites** (`src/map/sprites.js`): flat pastel isometric SVG, generated in code.
+
+## Where the numbers come from
+
+| Figure | Value in the game | Source |
+|---|---|---|
+| Residents and homes in a zip code | The estimate for that zip code area: total population (table B01003) and total households (B11001) | [US Census Bureau, American Community Survey 5-year estimates](https://www.census.gov/data/developers/data-sets/acs-5year.html), 2019–2023 by default |
+| Water for cooling | 11,400 gallons a day per megawatt | Lawrence Berkeley National Laboratory's 2016 *United States Data Center Energy Usage Report*: an average of 1.8 litres per kWh of site energy, [as reported by Data Center Dynamics](https://www.datacenterdynamics.com/en/opinions-data-center-dcd-industry-views-comment/an-industry-in-transition-1-data-center-water-use/). 1.8 L × 24,000 kWh ÷ 3.785 L per gallon |
+| Water a home uses | 300 gallons a day | [EPA WaterSense](https://www.epa.gov/watersense/how-we-use-water): the average American family uses more than 300 gallons a day at home |
+| Power a home uses | 812 homes per megawatt | [US Energy Information Administration](https://www.eia.gov/tools/faqs/faq.php?id=97&t=3): the average residential customer bought 10,791 kWh in 2022. 8,760,000 kWh in a megawatt-year ÷ 10,791 |
+
+What to keep in mind when quoting them:
+
+- They are national averages applied to every facility. Water in particular varies
+  enormously: evaporative cooling can use several times the average, closed-loop
+  liquid cooling far less, and the water used to generate the electricity is not
+  counted at all.
+- The power comparison assumes a facility draws its full rated power around the clock.
+- **Wildlife displaced and neighbors gone are not measurements.** They are made up
+  for the game, scaled by the size of the facility, the kind of land and how close
+  it is to homes. The shares are in `src/game/tiers.js`.
+- Where the Census has no area for a zip code, the game uses a placeholder of
+  25,000 residents and guesses homes at 2.5 people each, and labels both.
 
 ## Next
 
