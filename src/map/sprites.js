@@ -22,8 +22,8 @@ const LINE = '#F6F1E6';        // paint on the ground
 
 const TRUCK = { top: '#FFFFFF', left: '#E6E9ED', right: '#CFD5DB' };
 const CAB = { top: '#E8EEF3', left: '#C6D3DC', right: '#B2C1CC' };
-const BLACK_TRUCK = { top: '#5B6068', left: '#3F444B', right: '#30343A' };
-const BLACK_CAB = { top: '#6E747C', left: '#4C5259', right: '#3B4047' };
+const GREY_TRUCK = { top: '#B4BAC1', left: '#9BA2AA', right: '#8A9199' };
+const GREY_CAB = { top: '#C6CBD1', left: '#A9B0B8', right: '#989FA7' };
 
 const CRANE = { top: '#FFDD6B', left: '#F7C331', right: '#E2AC1C', brace: '#B98A12', weight: { top: '#B8BEC4', left: '#9AA2AA', right: '#868E97' } };
 const CRATE = { top: '#E9D3B0', left: '#CDB28A', right: '#B89B72' };
@@ -301,12 +301,12 @@ function scene() {
     // viewer: `side` is 'left' or 'right', `direction` 1 or -1. It keeps to its
     // own side of the centre line. It is drawn where it sets off; the stylesheet
     // fades it in, slides it slowly by (--dx, --dy) to the far end, and fades it out.
-    //   black     a black truck, not a white one
+    //   grey      a grey truck, not a white one
     //   follows   the number of an earlier truck (0 for the first) that uses the same
     //             lane: this one keeps its pace and sets off half a lap behind it,
     //             so the two never meet
-    truck(side, direction = 1, { black = false, follows = null } = {}) {
-      const body = black ? BLACK_TRUCK : TRUCK, front = black ? BLACK_CAB : CAB;
+    truck(side, direction = 1, { grey = false, follows = null } = {}) {
+      const body = grey ? GREY_TRUCK : TRUCK, front = grey ? GREY_CAB : CAB;
       const lane = road.width / 2;
       const wide = lane * 0.6, long = wide * 2.4, tall = wide * 1.1, cab = long * 0.3;
       const centre = PAD - road.inset;
@@ -362,7 +362,7 @@ const LAYOUTS = {
     s.parking(27, 73, 46, 9);              // in front of the hall
     s.parking(79, 29, 38, 7, 'y');         // down its side
     s.truck('left');
-    s.truck('right', -1, { black: true });
+    s.truck('right', -1, { grey: true });
     s.hall(24, 26, 52, 44, 18);
     s.crane(47, 83.5, { reach: 44, lands: 18.4 });
   },
@@ -372,7 +372,7 @@ const LAYOUTS = {
     s.parking(18, 76, 45, 9);
     s.truck('left');
     s.truck('right', -1);
-    s.truck('left', -1, { black: true });
+    s.truck('left', -1, { grey: true });
     s.hall(16, 22, 68, 38, 20);
     s.yard(66, 72, 18, 14);
     s.crane(40, 72.5, { reach: 40, lands: 20.4, after: 150 });      // in front of the hall, behind the yard
@@ -381,7 +381,7 @@ const LAYOUTS = {
     s.ringRoad(5, 6);
     s.truck('left');
     s.truck('right');
-    s.truck('right', -1, { black: true });
+    s.truck('right', -1, { grey: true });
     s.fit(9);
     s.hall(8, 6, 84, 28);
     s.hall(8, 42, 84, 28);
@@ -394,7 +394,7 @@ const LAYOUTS = {
     s.truck('left');
     s.truck('right', -1);
     s.truck('left', -1);
-    s.truck('right', 1, { black: true });
+    s.truck('right', 1, { grey: true });
     s.fit(9);
     s.hall(5, 5, 42, 32);
     s.hall(53, 5, 42, 32);
@@ -411,7 +411,7 @@ const LAYOUTS = {
     s.truck('right');
     s.truck('left', -1);
     s.truck('right', -1);
-    s.truck('left', 1, { black: true, follows: 0 });     // every lane is taken: share the first truck's
+    s.truck('left', 1, { grey: true, follows: 0 });     // every lane is taken: share the first truck's
     s.fit(9);
     for (const y of [4, 38]) for (const x of [4, 36.5, 69]) s.hall(x, y, 27, 28, 22);
     s.plant(5, 74, 36, 20);
