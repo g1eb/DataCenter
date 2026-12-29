@@ -1,9 +1,11 @@
 import { loopNoise } from './noise.js';
 import { takeTurns } from './turns.js';
 import { frogs, crickets, ducks, heron } from './wetland.js';
+import { bicycle, dog, sprinkler } from './neighbourhood.js';
 
 // The place before anything is built: wind in the trees, surf, songbirds, gulls,
-// and frogs, crickets, ducks and a heron in the marsh.
+// and frogs, crickets, ducks and a heron in the marsh. And the neighborhood: a
+// bicycle going by, a dog, a lawn sprinkler.
 // Wind and surf run continuously and songbirds chatter over them. Everything else
 // is occasional and takes turns, one sound at a time with a pause after it, so the
 // place never gets crowded.
@@ -135,8 +137,8 @@ function gull(ctx, out, at) {
   return end - at;
 }
 
-// The occasional sounds, which take turns.
-const OCCASIONAL = [gull, frogs, crickets, ducks, heron];
+// The occasional sounds, which take turns: the wildlife, and the people who live here.
+const OCCASIONAL = [gull, frogs, crickets, ducks, heron, bicycle, dog, sprinkler];
 const PAUSE = [2.5, 6];     // seconds of nothing but wind and songbirds between two of them
 
 export function createNature(ctx, out, noise) {
