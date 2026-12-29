@@ -53,3 +53,13 @@ export function loopNoise(ctx, buf) {
   src.start(0, Math.random() * buf.duration);
   return src;
 }
+
+// A stretch of noise that plays once, from `at` for `length` seconds.
+export function playNoise(ctx, buf, at, length) {
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;        // so a stretch longer than the recording still plays through
+  src.start(at, Math.random() * buf.duration);
+  src.stop(at + length);
+  return src;
+}

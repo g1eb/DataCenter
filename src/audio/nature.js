@@ -1,7 +1,9 @@
 import { loopNoise } from './noise.js';
 import { takeTurns } from './turns.js';
+import { frogs, crickets } from './wetland.js';
 
-// The place before anything is built: wind in the trees, surf, songbirds and gulls.
+// The place before anything is built: wind in the trees, surf, songbirds, gulls,
+// and frogs and crickets in the marsh.
 // Wind and surf run continuously and songbirds chatter over them. Everything else
 // is occasional and takes turns, one sound at a time with a pause after it, so the
 // place never gets crowded.
@@ -134,7 +136,7 @@ function gull(ctx, out, at) {
 }
 
 // The occasional sounds, which take turns.
-const OCCASIONAL = [gull];
+const OCCASIONAL = [gull, frogs, crickets];
 const PAUSE = [2.5, 6];     // seconds of nothing but wind and songbirds between two of them
 
 export function createNature(ctx, out, noise) {
