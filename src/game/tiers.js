@@ -8,7 +8,7 @@ export const TIERS = [
   { id: 'colo',  name: 'Colo Hall',         mw: 10,   cost: 120e6, income: 2e6,    radius: 100, acres: 8,    wildlife: 30,   exodus: 0.008 },
   { id: 'hyper', name: 'Hyperscale Campus', mw: 100,  cost: 1.5e9, income: 18e6,   radius: 170, acres: 60,   wildlife: 160,  exodus: 0.03 },
   { id: 'ultra', name: 'Ultra Campus',      mw: 500,  cost: 18e9,  income: 150e6,  radius: 280, acres: 300,  wildlife: 700,  exodus: 0.09 },
-  { id: 'giga',  name: 'Giga Site',         mw: 1500, cost: 200e9, income: 1.2e9,  radius: 440, acres: 1000, wildlife: 2500, exodus: 0.2 },
+  { id: 'giga',  name: 'Giga Site',         mw: 1500, cost: 100e9, income: 1.2e9,  radius: 440, acres: 1000, wildlife: 2500, exodus: 0.2 },
 ];
 
 export const TIER_BY_ID = Object.fromEntries(TIERS.map((t) => [t.id, t]));
