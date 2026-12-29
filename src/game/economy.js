@@ -43,7 +43,8 @@ export const initialState = {
   spent: 0,
   seconds: 0,
   selected: 'edge',
-  centers: [],               // { id, tierId, lng, lat, income, nature, distance }
+  centers: [],               // { id, tierId, lng, lat, income, nature, distance, paid }
+  nextId: 1,
   counts: {},
   wildlife: 0,
   acres: 0,
@@ -71,30 +72,39 @@ export function reducer(state, action) {
       if (!tier) return state;
       const owned = state.counts[tier.id] || 0;
       const cost = costOf(tier, owned);
-      if (state.money < cost || !isUnlocked(tier, state.peak)) return state;
+      // Smaller facilities under the new footprint are torn down and their price refunded.
+      const replaced = state.centers.filter((c) => action.replaces?.includes(c.id));
+      if (replaced.some((c) => TIER_BY_ID[c.tierId].cost >= tier.cost)) return state;
+      const refund = replaced.reduce((sum, c) => sum + c.paid, 0);
+      if (state.money + refund < cost || !isUnlocked(tier, state.peak)) return state;
       const { population } = state.place;
       const nature = NATURE[action.nature] ? action.nature : 'open';
       const closeness = (proximityFactor(action.distance) - 0.5) / 1.5;   // 0 far .. 1 next door
       const center = {
-        id: state.centers.length + 1,
+        id: state.nextId,
         tierId: tier.id,
         lng: action.lng,
         lat: action.lat,
         nature,
         distance: action.distance,
+        paid: cost,
         income: incomeFor(tier, population, action.distance),
         wildlife: Math.round(tier.wildlife * NATURE[nature].weight),
         exodus: Math.round(population * tier.exodus * (0.2 + 0.8 * closeness)),
       };
+      const counts = { ...state.counts, [tier.id]: owned + 1 };
+      for (const c of replaced) counts[c.tierId] -= 1;
       return {
         ...state,
-        money: state.money - cost,
-        spent: state.spent + cost,
-        centers: [...state.centers, center],
-        counts: { ...state.counts, [tier.id]: owned + 1 },
+        money: state.money + refund - cost,
+        spent: state.spent + cost - refund,
+        centers: [...state.centers.filter((c) => !replaced.includes(c)), center],
+        nextId: state.nextId + 1,
+        counts,
+        // The money comes back. The animals and the neighbors do not.
         wildlife: state.wildlife + center.wildlife,
-        acres: state.acres + tier.acres,
-        mw: state.mw + tier.mw,
+        acres: state.acres + tier.acres - replaced.reduce((sum, c) => sum + TIER_BY_ID[c.tierId].acres, 0),
+        mw: state.mw + tier.mw - replaced.reduce((sum, c) => sum + TIER_BY_ID[c.tierId].mw, 0),
         exodusTarget: Math.min(population, state.exodusTarget + center.exodus),
       };
     }

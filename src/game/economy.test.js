@@ -50,3 +50,30 @@ test('the game ends when everyone has left', () => {
   assert.equal(s.endReason, 'empty');
   assert.equal(impacts(s).residentsLeft, place.population);
 });
+
+test('a bigger facility replaces smaller ones and refunds what they cost', () => {
+  let s = start();
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 200 });
+  const edge = s.centers[0];
+  assert.equal(edge.paid, TIER_BY_ID.edge.cost);
+  const colo = TIER_BY_ID.colo;
+  // Just short of the price, until the refund is counted.
+  s = { ...s, money: colo.cost - edge.paid, peak: colo.cost };
+  const wildlife = s.wildlife;
+  s = reducer(s, { type: 'place', tierId: 'colo', lng: 0, lat: 0, nature: 'grass', distance: 200, replaces: [edge.id] });
+  assert.deepEqual(s.centers.map((c) => c.tierId), ['colo']);
+  assert.equal(s.money, 0);
+  assert.equal(s.counts.edge, 0);
+  assert.equal(costOf(TIER_BY_ID.edge, s.counts.edge), TIER_BY_ID.edge.cost, 'the next edge node is back to its first price');
+  assert.equal(s.mw, colo.mw);
+  assert.equal(s.acres, colo.acres);
+  assert.ok(s.wildlife > wildlife, 'displaced wildlife does not come back');
+  assert.notEqual(s.centers[0].id, edge.id);
+});
+
+test('a facility cannot replace one its own size or bigger', () => {
+  let s = start();
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 200 });
+  s = { ...s, money: 1e9 };
+  assert.equal(reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 200, replaces: [s.centers[0].id] }), s);
+});
