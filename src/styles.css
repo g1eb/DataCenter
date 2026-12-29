@@ -185,6 +185,7 @@ a:hover { color: var(--link-hover); }
 .dc-label-rate { white-space: nowrap; font: 400 30px/1.15 'Chewy', 'Marker Felt', var(--display); letter-spacing: 1.2px; color: #ffc93c; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 1px 1px 0 var(--ink), 2px 2px 0 var(--ink), 3px 3px 0 var(--ink); }
 
 .dc-float { position: absolute; left: 0; top: 0; transform: translate(-50%, -40px); white-space: nowrap; font: 800 14px var(--body); color: var(--bad); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; animation: dc-float 2.6s ease-out forwards; }
+.dc-float-refund { color: var(--ok); font-size: 16px; }
 @keyframes dc-float { from { opacity: 0; transform: translate(-50%, -20px); } 15% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -90px); } }
 
 /* ---- Middling screens: no room for the place name between the budget and the buttons */

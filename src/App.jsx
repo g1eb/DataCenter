@@ -40,6 +40,7 @@ export default function App() {
   const population = state.place?.population || 0;
   const quote = useCallback((t, metres) => incomeFor(t, population, metres), [population]);
   const onPlace = useCallback((site) => dispatch({ type: 'place', ...site }), []);
+  const onRemove = useCallback((id) => dispatch({ type: 'remove', id }), []);
   const income = incomePerSecond(state);
 
   return (
@@ -91,6 +92,7 @@ export default function App() {
           centers={state.centers}
           quote={quote}
           onPlace={onPlace}
+          onRemove={onRemove}
         />
         {state.place && <ImpactPanel state={state} />}
         {playing && <BuildBar state={state} onSelect={(tierId) => dispatch({ type: 'select', tierId })} />}

@@ -5,7 +5,7 @@ import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { proximityFactor } from '../game/economy.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createHomeIndex, createInspector, drawOrder, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
+import { createHomeIndex, createInspector, drawOrder, facilityAt, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -121,6 +121,7 @@ function fitLabel(tip, el, map, lngLat) {
 //   centers   facilities already built
 //   quote     (tier, distance) => income per second
 //   onPlace   ({ tierId, lng, lat, nature, distance, replaces }) => void
+//   onRemove  (center id) => void
 export default function GameMap(props) {
   const container = useRef(null);
   const live = useRef(props);
@@ -313,6 +314,28 @@ export default function GameMap(props) {
         pointer = e.point;
       }
       scheduleGhost();
+    });
+
+    // A right click on a facility tears it down and refunds it. Only with a mouse: on
+    // a touch screen the same event comes from a long press, which is too easy to do
+    // by accident while moving the map.
+    map.on('contextmenu', (e) => {
+      const { active, centers, onRemove } = live.current;
+      if (!active || fromTouch()) return;
+      const center = facilityAt(e.lngLat, centers, TIER_BY_ID);
+      if (!center) return;
+      e.originalEvent.preventDefault();       // no browser menu over a facility
+      // The refund floats up from where the facility stood.
+      const el = document.createElement('div');
+      el.className = 'dc';
+      const float = document.createElement('div');
+      float.className = 'dc-float dc-float-refund';
+      float.textContent = `+${money(center.paid)} back`;
+      el.appendChild(float);
+      const note = new maplibregl.Marker({ element: el }).setLngLat([center.lng, center.lat]).addTo(map);
+      el.style.zIndex = String(centers.length + 2);
+      float.addEventListener('animationend', () => note.remove());
+      onRemove(center.id);
     });
 
     // The grid of noted buildings is laid out for one neighbourhood. For a new one,
