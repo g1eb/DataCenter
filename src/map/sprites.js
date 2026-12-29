@@ -30,6 +30,7 @@ const BLUE = '#7FC8FF';
 const SCAN_RED = '#FF3B2F';
 const SCAN_BLUE = '#3FA9FF';
 const FAN = { well: '#6E8792', blades: '#B9CDD4' };
+const SOLAR = { glass: '#5478AE', frame: '#A9C4E6' };
 const RACK = [GREEN, GREEN, AMBER, GREEN, BLUE, GREEN, RED];     // mostly healthy
 
 function scene() {
@@ -127,20 +128,44 @@ function scene() {
     return svg;
   };
 
+  // Solar panels lying on a roof at height z, in rows that fill the strip from
+  // (x, y) that is w long and d deep. Each panel is dark glass with the lines
+  // between its cells showing.
+  const solar = (x, y, w, d, z) => {
+    const gap = 1.2;
+    const cols = Math.max(1, Math.floor((w + gap) / 8));
+    const rows = Math.max(1, Math.floor((d + gap) / 6));
+    const wide = (w - (cols - 1) * gap) / cols;
+    const deep = (d - (rows - 1) * gap) / rows;
+    const seam = `stroke="${SOLAR.frame}" stroke-width="${(0.35 * shrink).toFixed(2)}"`;
+    const line = (a, b) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" ${seam}/>`;
+    let svg = '';
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const px = x + c * (wide + gap), py = y + r * (deep + gap), pz = z + 0.4;
+        svg += polygon([P(px, py, pz), P(px + wide, py, pz), P(px + wide, py + deep, pz), P(px, py + deep, pz)], SOLAR.glass)
+          + line(P(px + wide / 2, py, pz), P(px + wide / 2, py + deep, pz))
+          + line(P(px, py + deep / 2, pz), P(px + wide, py + deep / 2, pz));
+      }
+    }
+    return svg;
+  };
+
   const steam = (x, y, z) => {
     const [cx, cy] = P(x, y, z);
     return [0, 1, 2].map((i) => `<circle class="dc-steam" style="animation-delay:${-(i + (n++ % 3) * 0.4)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="#fff"/>`).join('');
   };
 
   return {
-    // A server hall: long box, a tinted window band, cooling units on the roof and status lights.
+    // A server hall: long box, a tinted window band, cooling units and solar panels on the roof, and status lights.
     hall(x, y, w, d, h = 20) {
       const body = box(x, y, w, d, h, HALL);
       const band = polygon([P(x, y + d, h * 0.45), P(x + w, y + d, h * 0.45), P(x + w, y + d, h * 0.7), P(x, y + d, h * 0.7)], '#8FC3D3');
-      // The roof: a row of cooling units along the back.
+      // The roof: a row of cooling units along the back, solar panels over the rest.
       const rim = 2.5;                                      // bare roof left round the edge
       const cooled = (d - 2 * rim) * 0.4;                   // how deep the row of cooling units is
-      const roof = coolers(x + rim, y + rim, w - 2 * rim, cooled, h);
+      const roof = coolers(x + rim, y + rim, w - 2 * rim, cooled, h)
+        + solar(x + rim, y + rim + cooled + 2.5, w - 2 * rim, d - 2 * rim - cooled - 2.5, h);
       // The end wall: two arrays of status lights, one above the other, each two
       // rows that run the width of the wall. The upper array is all green; the
       // lower has the odd amber one.
