@@ -19,8 +19,7 @@ import { sprite } from '../src/map/sprites.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const SIZE = 512;
-const GRASS = '#C5DDB0';
-const GRASS_DARK = '#B0D29B';
+const GRASS = '#B0D29B';
 
 // The sprite on a square of grass.
 //   fill     share of the square's width the sprite takes
@@ -35,7 +34,6 @@ function icon({ fill, corner }) {
   const r = SIZE * corner;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">`
     + `<rect width="${SIZE}" height="${SIZE}" rx="${r}" fill="${GRASS}"/>`
-    + `<circle cx="${SIZE / 2}" cy="${SIZE * 0.56}" r="${SIZE * fill * 0.5}" fill="${GRASS_DARK}"/>`
     + `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)}) translate(${-art.minX} ${-art.minY})">${inner}</g>`
     + '</svg>';
 }
