@@ -23,6 +23,9 @@ const LINE = '#F6F1E6';        // paint on the ground
 const TRUCK = { top: '#FFFFFF', left: '#E6E9ED', right: '#CFD5DB' };
 const CAB = { top: '#E8EEF3', left: '#C6D3DC', right: '#B2C1CC' };
 
+const CRANE = { top: '#FFDD6B', left: '#F7C331', right: '#E2AC1C', brace: '#B98A12', weight: { top: '#B8BEC4', left: '#9AA2AA', right: '#868E97' } };
+const CRATE = { top: '#E9D3B0', left: '#CDB28A', right: '#B89B72' };
+
 const GREEN = '#5FDC93';
 const RED = '#FF8A75';
 const AMBER = '#FFC857';
@@ -156,7 +159,62 @@ function scene() {
     return [0, 1, 2].map((i) => `<circle class="dc-steam" style="animation-delay:${-(i + (n++ % 3) * 0.4)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="#fff"/>`).join('');
   };
 
+  // A line between two points on screen.
+  const strut = (a, b, color, width) =>
+    `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${color}" stroke-width="${(width * shrink).toFixed(2)}" stroke-linecap="round"/>`;
+
   return {
+    // A yellow tower crane, there while the facility is new. Its mast stands at
+    // (x, y) and its jib reaches `reach` back over the buildings behind it. A
+    // trolley runs out along the jib and lowers a crate to `lands`, the height of
+    // the roof under it, then hauls up and comes back.
+    //   after   draw it after everything with a depth up to this, for a crane that
+    //           stands in front of some buildings and behind others
+    // The stylesheet does the moving: it slides the trolley by (--dx, --dy),
+    // stretches the cable from its short length to its full one, and drops the
+    // crate by --drop. It also only shows the crane on a facility that has been
+    // built, and takes it away once the work is done.
+    crane(x, y, { height = 46, reach = 40, lands = 21, after = Infinity } = {}) {
+      const s = 3;                  // the mast is this wide and deep
+      const mid = x + s / 2;
+      const f = (v) => v.toFixed(1);
+      // The jib and what hangs under it are behind the mast, so they are drawn first.
+      const jib = box(mid - 0.75, y - reach, 1.5, reach, 1.5, CRANE, height).svg;
+      const tail = reach * 0.3;     // the short arm on the other side, with the counterweight
+      const counter = box(mid - 0.75, y + s, 1.5, tail, 1.5, CRANE, height).svg
+        + box(mid - 1.5, y + s + tail - 5, 3, 5, 3, CRANE.weight, height - 3).svg;
+      const mast = box(x, y, s, s, height, CRANE).svg;
+      // Cross-bracing up the two faces of the mast that can be seen.
+      let braces = '';
+      const bays = Math.round(height / 6);
+      for (let i = 0; i < bays; i++) {
+        const lo = (i * height) / bays, hi = ((i + 1) * height) / bays;
+        braces += i % 2
+          ? strut(P(x, y + s, lo), P(x + s, y + s, hi), CRANE.brace, 0.45) + strut(P(x + s, y + s, lo), P(x + s, y, hi), CRANE.brace, 0.45)
+          : strut(P(x + s, y + s, lo), P(x, y + s, hi), CRANE.brace, 0.45) + strut(P(x + s, y, lo), P(x + s, y + s, hi), CRANE.brace, 0.45);
+      }
+      const cab = box(x - 0.6, y - 0.6, s + 1.2, s + 1.2, 3, CRANE, height + 1.5).svg;
+      const peak = box(mid - 0.75, y + s / 2 - 0.75, 1.5, 1.5, 7, CRANE, height + 4.5).svg;
+      const apex = P(mid, y + s / 2, height + 11.5);
+      const ties = strut(apex, P(mid, y - reach * 0.85, height + 1.5), CRANE.brace, 0.4) + strut(apex, P(mid, y + s + tail - 2, height + 1.5), CRANE.brace, 0.4);
+
+      // The trolley, drawn at the near end of its run.
+      const near = y - reach * 0.3, far = y - reach * 0.92;
+      const under = height - 1;                       // where the cable leaves the trolley
+      const short = (under - lands) * 0.25;           // cable paid out while the crate is carried
+      const crate = 2.6;
+      const [tx, ty] = P(mid, near, under);
+      const [ux, uy] = P(mid, far, under);
+      const full = (under - lands - crate) * shrink;  // the cable at its longest, in screen units
+      const wire = 0.45 * shrink;
+      const hoist = `<g class="dc-trolley" style="--dx:${f(ux - tx)}px;--dy:${f(uy - ty)}px">`
+        + `<rect class="dc-cable" x="${(tx - wire / 2).toFixed(2)}" y="${f(ty)}" width="${wire.toFixed(2)}" height="${f(full)}" fill="${CRANE.brace}"/>`
+        + `<g class="dc-load" style="--drop:${f(full - (short - crate) * shrink)}px">${box(mid - crate / 2, near - crate / 2, crate, crate, crate, CRATE, under - short).svg}</g>`
+        + box(mid - 1.2, near - 1.6, 2.4, 3.2, 1, CRANE.weight, under).svg
+        + '</g>';
+
+      items.push({ depth: after, svg: `<g class="dc-crane">${hoist}${jib}${mast}${braces}${counter}${cab}${peak}${ties}</g>` });
+    },
     // A server hall: long box, a tinted window band, cooling units and solar panels on the roof, and status lights.
     hall(x, y, w, d, h = 20) {
       const body = box(x, y, w, d, h, HALL);
@@ -298,6 +356,7 @@ const LAYOUTS = {
     s.parking(79, 29, 38, 7, 'y');         // down its side
     s.truck('left');
     s.hall(24, 26, 52, 44, 18);
+    s.crane(47, 83.5, { reach: 44, lands: 18.4 });
   },
   colo(s) {
     s.ringRoad();
@@ -307,6 +366,7 @@ const LAYOUTS = {
     s.truck('right', -1);
     s.hall(16, 22, 68, 38, 20);
     s.yard(66, 72, 18, 14);
+    s.crane(40, 72.5, { reach: 40, lands: 20.4, after: 150 });      // in front of the hall, behind the yard
   },
   hyper(s) {
     s.ringRoad(5, 6);
@@ -317,6 +377,7 @@ const LAYOUTS = {
     s.hall(8, 42, 84, 28);
     s.yard(10, 80, 26, 12);
     s.tower(60, 78, 16);
+    s.crane(45, 96, { height: 50, reach: 44, lands: 20.4 });         // out in front, working on the nearer hall
   },
   ultra(s) {
     s.ringRoad(5, 6);
@@ -331,6 +392,7 @@ const LAYOUTS = {
     s.yard(6, 82, 28, 12);
     s.tower(48, 81, 14);
     s.tower(72, 81, 14);
+    s.crane(38, 96, { height: 50, reach: 44, lands: 20.4 });
   },
   giga(s) {
     s.ringRoad(5, 6);
@@ -344,6 +406,7 @@ const LAYOUTS = {
     s.tower(50, 78, 13, 24);
     s.tower(67, 78, 13, 24);
     s.tower(84, 78, 13, 24);
+    s.crane(44, 96, { height: 54, reach: 50, lands: 22.4 });
   },
 };
 
