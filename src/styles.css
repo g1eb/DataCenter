@@ -41,6 +41,10 @@ a:hover { color: var(--link-hover); }
 /* The budget: tilted and extruded so it jumps out of the header. */
 .cash { display: flex; align-items: baseline; gap: 10px; transform: rotate(-3deg); margin: -6px 4px -10px 12px; white-space: nowrap; user-select: none; z-index: 4; }
 .cash-num { font-family: 'Chewy', 'Marker Felt', var(--display); font-size: 44px; line-height: 1; letter-spacing: 1.5px; color: #ffc93c; -webkit-text-stroke: 3.5px var(--ink); paint-order: stroke fill; text-shadow: 1px 1px 0 var(--ink), 2px 2px 0 var(--ink), 3px 3px 0 var(--ink), 4px 4px 0 var(--ink); }
+.cash-num { display: inline-block; transform-origin: 50% 70%; }
+/* Every tick that pays: a small bounce, kept gentle because it never stops. */
+.cash-num[data-earning] { animation: cash-bounce .38s ease-out; }
+@keyframes cash-bounce { 40% { transform: scale(1.1) rotate(4.5deg); } }
 .cash-rate { font: 800 16px var(--body); color: var(--ok); }
 
 .place-chip { display: flex; flex-direction: column; line-height: 1.25; font-size: 13px; color: var(--ink-soft); padding: 4px 12px; border: 2px solid var(--paper-line); border-radius: 12px; background: #fff; }

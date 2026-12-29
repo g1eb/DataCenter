@@ -48,7 +48,8 @@ export default function App() {
         {state.place && (
           <>
             <div className="cash" aria-live="off">
-              <span className="cash-num">{money(state.money)}</span>
+              {/* A new key each earning second restarts the bounce. */}
+              <span className="cash-num" key={income > 0 ? state.seconds : 'idle'} data-earning={income > 0 ? '' : undefined}>{money(state.money)}</span>
               <span className="cash-rate">+{money(income)}/s</span>
             </div>
             <div className="place-chip" title={state.place.populationEstimated ? 'Placeholder population: add a Census API key to .env.local for the real figure.' : 'US Census Bureau, American Community Survey'}>
