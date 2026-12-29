@@ -17,6 +17,9 @@ const YARD = { top: '#F7DDA4', left: '#E3BE7A', right: '#D1A962' };
 const TOWER = { top: '#FBFAF6', left: '#DAD6CC', right: '#C6C1B5' };
 const STACK = { top: '#E9B3A4', left: '#D69584', right: '#C2806F' };
 
+const ASPHALT = '#CEC6B8';     // the service road, a shade darker than the pad
+const LINE = '#F6F1E6';        // paint on the ground
+
 const GREEN = '#5FDC93';
 const RED = '#FF8A75';
 const AMBER = '#FFC857';
@@ -26,7 +29,14 @@ const RACK = [GREEN, GREEN, AMBER, GREEN, BLUE, GREEN, RED];     // mostly healt
 function scene() {
   const items = [];
   const all = [];
+  const paint = [];     // markings painted on the pad, under everything that stands on it
   let n = 0;
+
+  const stripe = (x1, y1, x2, y2, attrs) => {
+    const [ax, ay] = pt(x1, y1);
+    const [bx, by] = pt(x2, y2);
+    return `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" ${attrs}/>`;
+  };
 
   const add = (depth, svg, pts) => { items.push({ depth, svg }); all.push(...pts); };
 
@@ -88,6 +98,36 @@ function scene() {
         + led(x + w, y + d * 0.5, h * 0.5, AMBER, 'fast', 1.2) + led(x + w * 0.3, y + d, h * 0.4, GREEN, '', 1.2) + led(x + w * 0.7, y + d, h * 0.4, AMBER, 'fast', 1.2);
       add(x + y + w + d, b.svg + s1.svg + s2.svg + beacons + steam(x + w * 0.2 + 2.5, y + d * 0.3 + 2.5, h + 23) + steam(x + w * 0.6 + 2.5, y + d * 0.3 + 2.5, h + 23), [...b.pts, ...s1.pts, ...s2.pts, pt(x + w * 0.2, y + d * 0.3, h + 42)]);
     },
+    // A service road round the edge of the pad. It runs right up to the pad's
+    // edges at the same place on every pad, so when two facilities of a kind
+    // stand side by side their roads join into one.
+    ringRoad(inset = 8, width = 8) {
+      const a = inset - width / 2, b = inset + width / 2;
+      for (const [lo, hi] of [[a, b], [PAD - b, PAD - a]]) {
+        paint.push(polygon([pt(0, lo), pt(PAD, lo), pt(PAD, hi), pt(0, hi)], ASPHALT));
+        paint.push(polygon([pt(lo, 0), pt(hi, 0), pt(hi, PAD), pt(lo, PAD)], ASPHALT));
+      }
+      // Centre lines. A line across the pad is exactly 100 long, and a dash and its
+      // gap take 10, so the dashes carry on unbroken from one pad to the next.
+      const dashes = `stroke="${LINE}" stroke-width="0.9" stroke-dasharray="6 4" stroke-dashoffset="-2"`;
+      for (const at of [inset, PAD - inset]) {
+        paint.push(stripe(0, at, PAD, at, dashes));
+        paint.push(stripe(at, 0, at, PAD, dashes));
+      }
+    },
+    // A row of parking bays: a back line from (x, y) running `length` along the
+    // x or y axis, with a divider every `bay` units reaching `depth` out from it.
+    parking(x, y, length, depth, along = 'x', bay = 5) {
+      const solid = `stroke="${LINE}" stroke-width="0.8" stroke-linecap="round"`;
+      const count = Math.round(length / bay);
+      if (along === 'x') {
+        paint.push(stripe(x, y, x + length, y, solid));
+        for (let i = 0; i <= count; i++) paint.push(stripe(x + (i * length) / count, y, x + (i * length) / count, y + depth, solid));
+      } else {
+        paint.push(stripe(x, y, x, y + length, solid));
+        for (let i = 0; i <= count; i++) paint.push(stripe(x, y + (i * length) / count, x + depth, y + (i * length) / count, solid));
+      }
+    },
     render() {
       const pad = [pt(0, 0), pt(PAD, 0), pt(PAD, PAD), pt(0, PAD)];
       const curb = [pt(0, PAD), pt(PAD, PAD), pt(PAD, PAD, -3), pt(0, PAD, -3)];
@@ -98,7 +138,7 @@ function scene() {
       const minX = Math.min(...xs) - 2, minY = Math.min(...ys) - 2;
       const w = Math.max(...xs) + 2 - minX, h = Math.max(...ys) + 2 - minY;
       const body = items.sort((a, b) => a.depth - b.depth).map((i) => i.svg).join('');
-      const ground = polygon(curb, '#BFB6A6') + polygon(curb2, '#ADA493') + polygon(pad, '#DDD6C9', 'stroke="#C9C0B0" stroke-width="1"');
+      const ground = polygon(curb, '#BFB6A6') + polygon(curb2, '#ADA493') + polygon(pad, '#DDD6C9', 'stroke="#C9C0B0" stroke-width="1"') + paint.join('');
       const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(1)} ${minY.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${ground}${body}</svg>`;
       return { markup, minX, minY, w, h };
     },
@@ -107,9 +147,15 @@ function scene() {
 
 const LAYOUTS = {
   edge(s) {
+    s.ringRoad();
+    s.parking(27, 73, 46, 9);              // in front of the hall
+    s.parking(79, 29, 38, 7, 'y');         // down its side
     s.hall(24, 26, 52, 44, 18);
   },
   colo(s) {
+    s.ringRoad();
+    s.parking(18, 63, 45, 9);              // in front of the hall, beside the generator yard
+    s.parking(18, 76, 45, 9);
     s.hall(16, 22, 68, 38, 20);
     s.yard(66, 72, 18, 14);
   },
