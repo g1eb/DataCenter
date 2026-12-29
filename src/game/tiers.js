@@ -39,5 +39,12 @@ export const GALLONS_PER_MW_DAY = Math.round((LITRES_PER_KWH * 24000) / LITRES_P
 // Household water. EPA WaterSense: the average American family uses more than
 // 300 gallons a day at home.
 export const GALLONS_PER_HOME_DAY = 300;
-export const HOMES_PER_MW = 830;             // 1 MW running all year vs. an average US home
+
+// Electricity. US Energy Information Administration: the average residential
+// customer bought 10,791 kWh in 2022. A megawatt drawn all year is 8,760,000 kWh,
+// which assumes the facility runs at its full rated power around the clock.
+const KWH_PER_HOME_YEAR = 10791;
+export const HOMES_PER_MW = Math.round((1000 * 8760) / KWH_PER_HOME_YEAR);   // 812
+
+// Only used to guess a home count where the Census has none for a zip code.
 export const PEOPLE_PER_HOME = 2.5;
