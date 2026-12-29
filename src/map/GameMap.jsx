@@ -7,7 +7,8 @@ import { sprite, PAD_WIDTH } from './sprites.js';
 import { createInspector, circle, metresPerPixel } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
-const START_VIEW = { center: [-118.452, 33.976], zoom: 14.5 };
+// Beverly Hills 90210, the default zip code, until the player picks their own.
+const START_VIEW = { center: [-118.4065, 34.0901], zoom: 14.5 };
 
 const REFUSALS = {
   populated: 'Voters live here. Too expensive.',

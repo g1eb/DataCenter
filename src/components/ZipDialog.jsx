@@ -6,8 +6,11 @@ const ERRORS = {
   network: 'Could not reach the zip code lookup. Check your connection and try again.',
 };
 
+// Where the game opens when the address carries no zip code of its own.
+export const DEFAULT_ZIP = '90210';
+
 export default function ZipDialog({ initialZip = '', onStart, onAbout }) {
-  const [zip, setZip] = useState(initialZip);
+  const [zip, setZip] = useState(initialZip || DEFAULT_ZIP);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -39,7 +42,7 @@ export default function ZipDialog({ initialZip = '', onStart, onAbout }) {
             inputMode="numeric"
             autoComplete="postal-code"
             maxLength={5}
-            placeholder="90292"
+            placeholder={DEFAULT_ZIP}
             value={zip}
             onChange={(e) => setZip(e.target.value.replace(/\D/g, ''))}
             autoFocus
