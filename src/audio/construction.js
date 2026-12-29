@@ -1,6 +1,6 @@
 // The sound of a facility going in: a whoosh as it drops, a thud as it lands,
-// then a truck idling and beeping as it backs up, and steel being knocked about.
-// Bigger facilities land harder and keep the trucks busy for longer.
+// then trucks idling and beeping as they back up, and steel being knocked about.
+// Bigger facilities land harder, bring more trucks and keep them busy for longer.
 
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
@@ -69,8 +69,8 @@ function engine(ctx, out, at, length) {
   for (const o of [osc, chug]) { o.start(at); o.stop(at + length + 0.05); }
 }
 
-// The reversing alarm.
-function beeps(ctx, out, at, count) {
+// A reversing alarm. Every truck's is pitched a little differently.
+function beeps(ctx, out, at, count, hz = 1250) {
   const soften = ctx.createBiquadFilter();
   soften.type = 'lowpass';
   soften.frequency.value = 3200;
@@ -79,11 +79,11 @@ function beeps(ctx, out, at, count) {
     const t = at + i * 0.5;
     const osc = ctx.createOscillator();
     osc.type = 'square';
-    osc.frequency.value = 1250;
+    osc.frequency.value = hz;
     const env = ctx.createGain();
     env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(0.06, t + 0.01);
-    env.gain.setValueAtTime(0.06, t + 0.2);
+    env.gain.linearRampToValueAtTime(0.08, t + 0.01);
+    env.gain.setValueAtTime(0.08, t + 0.2);
     env.gain.linearRampToValueAtTime(0, t + 0.23);
     osc.connect(env).connect(soften);
     osc.start(t);
@@ -107,10 +107,14 @@ function clank(ctx, out, at) {
 // `size` is the facility's rank: 0 for an Edge Node up to 4 for a Giga Site.
 export function playConstruction(ctx, out, noise, size, at = ctx.currentTime) {
   const landed = at + 0.42;
-  const busy = 1.8 + size * 0.5;        // seconds of truck work after it lands
+  const count = 5 + size * 2;           // beeps from the first truck
+  const busy = 1 + count * 0.5;         // seconds of truck work after it lands
   whoosh(ctx, out, noise, at);
   thud(ctx, out, noise, landed, size);
   engine(ctx, out, landed + 0.1, busy);
-  beeps(ctx, out, landed + 0.35, 3 + size);
+  beeps(ctx, out, landed + 0.35, count);
+  // Bigger jobs bring more trucks, backing up out of step with the first.
+  if (size >= 1) beeps(ctx, out, landed + 0.95, count - 2, 1090);
+  if (size >= 3) beeps(ctx, out, landed + 1.6, count - 3, 1420);
   for (let i = 0; i <= size; i++) clank(ctx, out, landed + rand(0.5, busy));
 }
