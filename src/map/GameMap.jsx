@@ -13,8 +13,11 @@ const START_VIEW = { center: [-118.4065, 34.0901], zoom: 14.5 };
 const REFUSALS = {
   populated: 'Voters live here. Too expensive.',
   water: 'Open water. Not yet.',
-  overlap: 'You already paved this.',
+  overlap: 'Already built on. Only something bigger can replace it.',
 };
+
+// What tearing down the facilities with these ids pays back.
+const refundFor = (centers, ids) => centers.reduce((sum, c) => (ids.includes(c.id) ? sum + c.paid : sum), 0);
 
 // A marker element: a zero-size anchor holding the footprint ring and the artwork,
 // both positioned around the anchor so the pad's centre sits on the map point.
@@ -52,7 +55,7 @@ function sizeElement(el, map, lat) {
 //   money     the player's budget
 //   centers   facilities already built
 //   quote     (tier, distance) => income per second
-//   onPlace   ({ tierId, lng, lat, nature, distance }) => void
+//   onPlace   ({ tierId, lng, lat, nature, distance, replaces }) => void
 export default function GameMap(props) {
   const container = useRef(null);
   const live = useRef(props);
@@ -103,12 +106,16 @@ export default function GameMap(props) {
       const el = ghost.getElement();
       sizeElement(el, map, lngLat.lat);
       const info = inspect(lngLat, tier, centers, TIER_BY_ID);
+      const refund = info.ok ? refundFor(centers, info.replaces) : 0;
       if (!info.ok) {
         el.dataset.state = 'bad';
         ghostLabel.textContent = REFUSALS[info.reason];
-      } else if (budget < cost) {
+      } else if (budget + refund < cost) {
         el.dataset.state = 'poor';
-        ghostLabel.textContent = `Need ${money(cost)}`;
+        ghostLabel.textContent = `Need ${money(cost - refund)}`;
+      } else if (info.replaces.length) {
+        el.dataset.state = 'ok';
+        ghostLabel.textContent = `Replaces ${info.replaces.length} smaller · ${money(refund)} back · +${money(quote(tier, info.distance))}/s`;
       } else {
         el.dataset.state = 'ok';
         ghostLabel.textContent = `${NATURE[info.nature].label} · ${info.distance == null ? 'far from any homes' : `homes ${distance(info.distance)} away`} · +${money(quote(tier, info.distance))}/s`;
@@ -148,13 +155,13 @@ export default function GameMap(props) {
       const { active, tier, cost, money: budget, centers, onPlace } = live.current;
       if (!active || !tier || !inspect) return;
       const info = inspect(e.lngLat, tier, centers, TIER_BY_ID);
-      if (!info.ok || budget < cost) {
+      if (!info.ok || budget + refundFor(centers, info.replaces) < cost) {
         // On touch screens there is no hover, so show why the tap did nothing.
         pointer = e.point;
         scheduleGhost();
         return;
       }
-      onPlace({ tierId: tier.id, lng: e.lngLat.lng, lat: e.lngLat.lat, nature: info.nature, distance: info.distance });
+      onPlace({ tierId: tier.id, lng: e.lngLat.lng, lat: e.lngLat.lat, nature: info.nature, distance: info.distance, replaces: info.replaces });
     });
 
     api.current = { map, syncCenters, scheduleGhost };

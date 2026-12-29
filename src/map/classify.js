@@ -74,10 +74,16 @@ export function createInspector(map) {
   }
 
   // Can `tier` be built with its centre at `lngLat`?
-  // -> { ok, reason?, nature?, distance? }   distance: metres to the nearest homes, or null
+  // -> { ok, reason?, nature?, distance?, replaces? }
+  //    distance: metres to the nearest homes, or null
+  //    replaces: ids of smaller facilities under the footprint, which the new one tears down
   return function inspect(lngLat, tier, centers, tierById) {
+    const replaces = [];
     for (const c of centers) {
-      if (metresBetween(lngLat, c) < (tier.radius + tierById[c.tierId].radius) * SPACING) return { ok: false, reason: 'overlap' };
+      const other = tierById[c.tierId];
+      if (metresBetween(lngLat, c) >= (tier.radius + other.radius) * SPACING) continue;
+      if (other.cost >= tier.cost) return { ok: false, reason: 'overlap' };
+      replaces.push(c.id);
     }
     const samples = [lngLat];
     for (let i = 0; i < 8; i++) {
@@ -94,6 +100,6 @@ export function createInspector(map) {
     for (const k of kinds) if (k !== 'water') tally[k] = (tally[k] || 0) + 1;
     // Any real habitat under the footprint counts, even when bare ground is the majority.
     const nature = Object.keys(tally).filter((k) => k !== 'open').sort((a, b) => tally[b] - tally[a])[0] || 'open';
-    return { ok: true, nature, distance: nearestHomes(lngLat) };
+    return { ok: true, nature, distance: nearestHomes(lngLat), replaces };
   };
 }
