@@ -1,0 +1,76 @@
+<!doctype html>
+<!--
+  The artwork for public/social-preview.png, the card shown when a link to the
+  game is shared. To redraw it:
+
+    1. npm run dev
+    2. open http://localhost:5173/scripts/social-preview.html
+    3. capture the page at exactly 1200 x 630, for example with
+       Chrome DevTools > Run command > "Capture screenshot" in a 1200 x 630 device frame,
+       and save it as public/social-preview.png
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Social preview artwork</title>
+    <style>
+      html, body { margin: 0; }
+      .card { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #F3E8D5; color: #4b3a2e; font-family: 'Nunito', sans-serif; }
+      .land { position: absolute; inset: 0; }
+      .copy { position: absolute; left: 64px; top: 48px; width: 540px; }
+      .brand { display: flex; align-items: center; gap: 18px; }
+      .brand img { width: 64px; height: 64px; }
+      .brand span { font: 800 28px 'Baloo 2', sans-serif; letter-spacing: .2px; white-space: nowrap; }
+      h1 { margin: 22px 0 0; font: 800 84px/0.98 'Baloo 2', sans-serif; letter-spacing: -.5px; }
+      p { margin: 18px 0 0; font-size: 30px; line-height: 1.28; font-weight: 600; color: #6b5646; }
+      .cash { position: absolute; left: 64px; bottom: 44px; display: flex; align-items: baseline; gap: 18px; transform: rotate(-3deg); }
+      .cash b { font: 400 78px/1 'Chewy', sans-serif; letter-spacing: 2px; color: #ffc93c; -webkit-text-stroke: 5px #4b3a2e; paint-order: stroke fill; text-shadow: 2px 2px 0 #4b3a2e, 4px 4px 0 #4b3a2e, 6px 6px 0 #4b3a2e; }
+      .cash i { font: 800 28px 'Nunito', sans-serif; font-style: normal; color: #3f9d63; }
+      .url { position: absolute; right: 48px; bottom: 40px; padding: 10px 24px; font: 800 28px 'Nunito', sans-serif; background: #fff6e0; border: 3px solid #4b3a2e; border-radius: 999px; box-shadow: 0 4px 0 #4b3a2e; }
+      .site { position: absolute; }
+      .site svg { display: block; width: 100%; height: auto; overflow: visible; }
+      /* In the game the steam is animated; here it is frozen mid-puff. */
+      .dc-steam { opacity: .8; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <!-- A corner of pastel map: wetland, a creek and open water, in the game's own colours. -->
+      <svg class="land" viewBox="0 0 1200 630" aria-hidden="true">
+        <path d="M640 0 H1200 V630 H560 C520 520 600 430 590 330 C580 220 690 120 640 0 Z" fill="#B0D29B" />
+        <path d="M700 60 C800 20 930 70 1010 40 C1090 10 1160 60 1200 50 V250 C1120 290 1050 230 960 260 C860 290 760 240 700 60 Z" fill="#A6D6C4" opacity=".85" />
+        <path d="M1200 420 C1100 400 1040 470 940 480 C840 490 780 560 700 630 H1200 Z" fill="#A8D8E8" />
+        <path d="M600 470 C720 430 820 500 930 455 C1030 415 1110 380 1200 372" fill="none" stroke="#82C9C8" stroke-width="12" stroke-linecap="round" />
+        <path d="M585 250 C690 290 760 235 860 280 C960 325 1080 290 1200 310" fill="none" stroke="#FFFAEF" stroke-width="10" stroke-linecap="round" />
+        <path d="M585 250 C690 290 760 235 860 280 C960 325 1080 290 1200 310" fill="none" stroke="#DCD0BC" stroke-width="2" stroke-dasharray="14 12" />
+        <!-- Reeds. -->
+        <g stroke="#79A98A" stroke-width="4" stroke-linecap="round">
+          <path d="M770 120 v-22 M780 122 v-30 M790 120 v-20" />
+          <path d="M1060 150 v-22 M1070 152 v-30 M1080 150 v-20" />
+          <path d="M920 110 v-20 M930 112 v-28 M940 110 v-18" />
+        </g>
+      </svg>
+
+      <div class="site" data-tier="giga" style="left: 640px; top: 150px; width: 470px;"></div>
+      <div class="site" data-tier="colo" style="left: 1010px; top: 110px; width: 150px;"></div>
+      <div class="site" data-tier="edge" style="left: 610px; top: 330px; width: 104px;"></div>
+
+      <div class="copy">
+        <div class="brand"><img src="/favicon.svg" alt="" /><span>A satire played on your own map</span></div>
+        <h1>Data Center Tycoon</h1>
+        <p>Build one in your neighborhood. See what it costs in water, power, wildlife and neighbors.</p>
+      </div>
+      <div class="cash"><b>$100B</b><i>+$1.2B/s</i></div>
+      <div class="url">data-center.build</div>
+    </div>
+
+    <script type="module">
+      import '@fontsource/baloo-2/latin-800.css';
+      import '@fontsource/nunito/latin-600.css';
+      import '@fontsource/nunito/latin-800.css';
+      import '@fontsource/chewy/latin-400.css';
+      import { sprite } from '/src/map/sprites.js';
+      for (const el of document.querySelectorAll('.site')) el.innerHTML = sprite(el.dataset.tier).markup;
+    </script>
+  </body>
+</html>
