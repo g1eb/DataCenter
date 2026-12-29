@@ -93,20 +93,20 @@ function sizeElement(el, map, lngLat) {
 // Places the tooltip under the facility and centred on it, then nudges it back
 // inside the map if that would run it off an edge: sideways near the left or
 // right, and up above the facility when there is no room left below.
-function fitLabel(el, map, lngLat) {
-  const tip = el.querySelector('.dc-label');
-  if (!tip) return;
+// `tip` is laid over the map, not inside it, so its position is in the map's own pixels.
+function fitLabel(tip, el, map, lngLat) {
   const edge = 8;
   const box = map.getContainer().getBoundingClientRect();
   const at = map.project(lngLat);
   const width = tip.offsetWidth, height = tip.offsetHeight;
   const left = Math.min(Math.max(at.x - width / 2, edge), Math.max(edge, box.width - edge - width));
-  tip.style.transform = `translateX(${left - at.x}px)`;
-  // The build bar lies over the bottom of the map, so the room below ends where it starts.
+  // It can sit over the build bar if it has to, but goes above the facility first when there is room.
   const bar = document.querySelector('.build-bar')?.getBoundingClientRect();
   const floor = (bar ? bar.top - box.top : box.height) - edge;
-  const below = Number(el.dataset.below), above = Number(el.dataset.above);
-  tip.style.top = `${at.y + below + height > floor ? above - height : below}px`;
+  const below = at.y + Number(el.dataset.below), above = at.y + Number(el.dataset.above) - height;
+  const top = below + height > floor && above >= edge ? above : Math.min(below, box.height - edge - height);
+  tip.style.left = `${left}px`;
+  tip.style.top = `${Math.max(edge, top)}px`;
 }
 
 // Props:
@@ -151,7 +151,23 @@ export default function GameMap(props) {
     const homes = createHomeIndex();
     let unread = true;            // map data has arrived that the index has not seen yet
     let ghost = null;
-    let ghostLabel = null;
+    // The tooltip for the site under the cursor. It lives beside the map, not in
+    // it, so it can show over the panels and the build bar that cover the map's edges.
+    const ghostLabel = document.createElement('div');
+    ghostLabel.className = 'dc-label';
+    ghostLabel.dataset.state = 'hidden';
+    // Its buttons are the only part of a site that can be pressed. Presses on them are
+    // kept from everything underneath.
+    for (const type of ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'dblclick']) {
+      ghostLabel.addEventListener(type, (e) => { if (e.target.closest('button')) e.stopPropagation(); });
+    }
+    ghostLabel.addEventListener('click', (e) => {
+      if (!e.target.closest('button')) return;
+      e.stopPropagation();
+      if (e.target.closest('.dc-build')) buildChosen();
+      else letGo();
+    });
+    container.current.parentElement.appendChild(ghostLabel);
     let pointer = null;           // where the mouse is, in pixels: the site follows it
     let chosen = null;            // on a touch screen, the site picked by a first tap, waiting for a second
     let lastTouch = -Infinity;    // when a finger last came down, to tell taps from mouse clicks
@@ -162,7 +178,10 @@ export default function GameMap(props) {
       if (ghost) sizeElement(ghost.getElement(), map, ghost.getLngLat());
     };
 
-    const hideGhost = () => { if (ghost) ghost.getElement().dataset.state = 'hidden'; };
+    const hideGhost = () => {
+      if (ghost) ghost.getElement().dataset.state = 'hidden';
+      ghostLabel.dataset.state = 'hidden';
+    };
 
     const refreshGhost = () => {
       frame = 0;
@@ -175,21 +194,6 @@ export default function GameMap(props) {
       if (!ghost || ghost.getElement().dataset.tier !== tier.id) {
         ghost?.remove();
         const el = spriteElement(tier.id, 'dc-ghost');
-        ghostLabel = document.createElement('div');
-        ghostLabel.className = 'dc-label';
-        // The tooltip's buttons are the only part of a facility that can be pressed.
-        // Presses on them are kept from the map underneath, which would otherwise
-        // read each one as a tap on that spot.
-        for (const type of ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'dblclick']) {
-          ghostLabel.addEventListener(type, (e) => { if (e.target.closest('button')) e.stopPropagation(); });
-        }
-        ghostLabel.addEventListener('click', (e) => {
-          if (!e.target.closest('button')) return;
-          e.stopPropagation();
-          if (e.target.closest('.dc-build')) buildChosen();
-          else letGo();
-        });
-        el.appendChild(ghostLabel);
         ghost = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
       }
       ghost.setLngLat(lngLat);
@@ -212,7 +216,8 @@ export default function GameMap(props) {
         const swap = info.replaces.length ? `Replaces ${info.replaces.length} smaller · ${money(refund)} back` : null;
         label(ghostLabel, `+${money(quote(tier, info.distance))}/s`, [why, swap], Boolean(chosen));
       }
-      fitLabel(el, map, lngLat);
+      ghostLabel.dataset.state = el.dataset.state;
+      fitLabel(ghostLabel, el, map, lngLat);
     };
 
     const scheduleGhost = () => { if (!frame) frame = requestAnimationFrame(refreshGhost); };
@@ -320,6 +325,7 @@ export default function GameMap(props) {
     api.current = { map, syncCenters, scheduleGhost, moveTo };
     return () => {
       window.removeEventListener('touchstart', noteTouch, { capture: true });
+      ghostLabel.remove();
       cancelAnimationFrame(frame);
       api.current = null;
       map.remove();
