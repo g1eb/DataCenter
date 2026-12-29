@@ -24,6 +24,8 @@ const GREEN = '#5FDC93';
 const RED = '#FF8A75';
 const AMBER = '#FFC857';
 const BLUE = '#7FC8FF';
+const SCAN_RED = '#FF3B2F';
+const SCAN_BLUE = '#3FA9FF';
 const RACK = [GREEN, GREEN, AMBER, GREEN, BLUE, GREEN, RED];     // mostly healthy
 
 function scene() {
@@ -60,6 +62,28 @@ function scene() {
     return `<circle class="${cls}" style="animation-delay:${(-(n++ * 0.37) % 2.4).toFixed(2)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}"/>`;
   };
 
+  // A scanner: a dark strip along a wall with a light racing from one end to the
+  // other and back. It runs from (x1, y) to (x2, y) at height z, on a wall facing
+  // the viewer. The light is drawn at the start; the stylesheet slides it by
+  // (--dx, --dy), which is the length of the strip less the light's own length.
+  let scanners = 0;
+  const scanner = (x1, x2, y, z, width) => {
+    const color = scanners % 2 ? SCAN_BLUE : SCAN_RED;
+    const glow = Math.min(7, (x2 - x1) * 0.3);          // length of the lit part
+    const [ax, ay] = P(x1, y, z);
+    const [bx, by] = P(x2, y, z);
+    const [cx, cy] = P(x1 + glow, y, z);
+    const [dx, dy] = P(x2 - glow, y, z);
+    const f = (v) => v.toFixed(1);
+    const seconds = (1.5 + (x2 - x1) / 50 + (scanners % 3) * 0.2).toFixed(2);
+    const delay = (-(scanners++ * 0.7) % 3).toFixed(2);
+    return `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(bx)}" y2="${f(by)}" stroke="#39434f" stroke-width="${f(width)}" stroke-linecap="round"/>`
+      + `<g class="dc-scan" style="--dx:${f(dx - ax)}px;--dy:${f(dy - ay)}px;animation-duration:${seconds}s;animation-delay:${delay}s">`
+      + `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(cx)}" y2="${f(cy)}" stroke="${color}" stroke-width="${f(width * 2.2)}" stroke-linecap="round" opacity=".35"/>`
+      + `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(cx)}" y2="${f(cy)}" stroke="${color}" stroke-width="${f(width * 0.8)}" stroke-linecap="round"/>`
+      + '</g>';
+  };
+
   const steam = (x, y, z) => {
     const [cx, cy] = P(x, y, z);
     return [0, 1, 2].map((i) => `<circle class="dc-steam" style="animation-delay:${-(i + (n++ % 3) * 0.4)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="#fff"/>`).join('');
@@ -79,7 +103,9 @@ function scene() {
       // The long wall: a row of rack lights flickering under the window band.
       const racks = Math.max(3, Math.floor(w / 8));
       for (let i = 0; i < racks; i++) lights += led(x + ((i + 0.5) * w) / racks, y + d, h * 0.24, RACK[(i + Math.round(x + y)) % RACK.length], i % 3 === 1 ? 'fast' : '', 1.1);
-      add(x + y + w + d, body.svg + band + roof + lights, [...body.pts, P(x, y, h + 3)]);
+      // Above the window band: the scanner, sweeping the length of the hall.
+      const scan = scanner(x + 3, x + w - 3, y + d, h * 0.86, 1.5 * shrink);
+      add(x + y + w + d, body.svg + band + scan + roof + lights, [...body.pts, P(x, y, h + 3)]);
     },
     // Substation or generator yard.
     yard(x, y, w, d, h = 8) {
