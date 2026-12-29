@@ -5,6 +5,7 @@ import AboutDialog from './components/AboutDialog.jsx';
 import BuildBar from './components/BuildBar.jsx';
 import ImpactPanel from './components/ImpactPanel.jsx';
 import EndDialog from './components/EndDialog.jsx';
+import ShareButton from './components/ShareButton.jsx';
 import { reducer, initialState, costOf, incomeFor, incomePerSecond } from './game/economy.js';
 import { TIERS, TIER_BY_ID } from './game/tiers.js';
 import { money, count } from './game/format.js';
@@ -75,6 +76,7 @@ export default function App() {
                 : <path d="M15 9a4.2 4.2 0 0 1 0 6m2.6-8.6a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
             </svg>
           </button>
+          <ShareButton place={state.place} />
           <button className="btn-link" onClick={() => setAbout(true)}>About</button>
         </div>
       </header>

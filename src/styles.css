@@ -63,6 +63,9 @@ a:hover { color: var(--link-hover); }
 .btn-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--paper-line); background: #fff; color: var(--ink); cursor: pointer; }
 .btn-icon:hover { background: var(--highlight); }
 .btn-icon[aria-pressed='false'] { color: var(--ink-faint); }
+.share { position: relative; display: flex; }
+.share-note { position: absolute; top: calc(100% + 6px); right: 0; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--paper); font: 800 13px var(--body); white-space: nowrap; opacity: 0; transform: translateY(-4px); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 5; }
+.share-note.on { opacity: 1; transform: none; }
 
 /* ---- Dialogs */
 
