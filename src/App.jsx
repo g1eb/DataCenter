@@ -42,7 +42,7 @@ export default function App() {
     <div className="app">
       <header className="header">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="34" height="34" />
           <h1>Data Center Tycoon</h1>
         </div>
         {state.place && (
