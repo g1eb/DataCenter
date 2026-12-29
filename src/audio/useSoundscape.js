@@ -5,8 +5,11 @@ const LOOKAHEAD = 3;      // seconds of bird calls kept queued
 
 // Runs the game's soundscape. Browsers only allow sound after the player has
 // clicked or typed, so nothing starts until the first interaction.
-export function useSoundscape() {
+//   megawatts   total power of everything built, which sets how much hum there is
+export function useSoundscape({ megawatts }) {
   const audio = useRef(null);     // { ctx, sound } once unlocked
+  const load = useRef(megawatts);
+  load.current = megawatts;
 
   useEffect(() => {
     let timer;
@@ -18,6 +21,7 @@ export function useSoundscape() {
         if (!AudioContext) return;
         const ctx = new AudioContext();
         audio.current = { ctx, sound: createSoundscape(ctx) };
+        audio.current.sound.setLoad(load.current, true);
         pump();
         timer = setInterval(pump, 1000);
       }
@@ -34,4 +38,8 @@ export function useSoundscape() {
       audio.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    audio.current?.sound.setLoad(megawatts);
+  }, [megawatts]);
 }

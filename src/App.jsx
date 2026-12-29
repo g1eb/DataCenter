@@ -19,7 +19,7 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [about, setAbout] = useState(false);
   const playing = state.phase === 'playing';
-  useSoundscape();
+  useSoundscape({ megawatts: state.mw });
 
   // One game tick a second.
   useEffect(() => {

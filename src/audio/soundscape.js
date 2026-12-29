@@ -1,5 +1,15 @@
 import { noiseBuffers } from './noise.js';
 import { createNature } from './nature.js';
+import { createIndustry } from './industry.js';
+
+const FULL_LOAD = 3000;     // megawatts at which nature is all but gone
+const FADE = 1.2;           // seconds a change in the mix takes to settle
+
+// 0 with nothing built, rising quickly at first and levelling off: the first
+// megawatt is noticed, the three-thousandth is not.
+export function loadLevel(megawatts) {
+  return Math.min(1, Math.log10(1 + Math.max(0, megawatts)) / Math.log10(1 + FULL_LOAD));
+}
 
 // Everything the game plays, generated on the fly with the Web Audio API.
 // `ctx` is an AudioContext, or an OfflineAudioContext when rendering to a file.
@@ -16,12 +26,35 @@ export function createSoundscape(ctx) {
   const natureBus = ctx.createGain();
   natureBus.connect(master);
   const nature = createNature(ctx, natureBus, noise);
+  const industryBus = ctx.createGain();
+  industryBus.gain.value = 0;
+  industryBus.connect(master);
+  createIndustry(ctx, industryBus, noise);
+
+  let life = 1;       // how much of the place is still there, 1 down to 0
 
   return {
     // Queue the calls and one-off sounds due before `until`. Call it about once a
     // second with a time a few seconds ahead of ctx.currentTime.
     schedule(until) {
-      nature.schedule(until);
+      nature.schedule(until, life);
+    },
+
+    // Set the mix for the megawatts built so far: more hum, less of everything else.
+    // `at once` skips the fade, for rendering a fixed moment to a file.
+    setLoad(megawatts, atOnce = false) {
+      const level = loadLevel(megawatts);
+      life = 1 - level;
+      const natureGain = life ** 1.6;
+      const industryGain = megawatts > 0 ? 0.1 + 0.9 * level : 0;
+      const now = ctx.currentTime;
+      if (atOnce) {
+        natureBus.gain.setValueAtTime(natureGain, now);
+        industryBus.gain.setValueAtTime(industryGain, now);
+      } else {
+        natureBus.gain.setTargetAtTime(natureGain, now, FADE);
+        industryBus.gain.setTargetAtTime(industryGain, now, FADE);
+      }
     },
   };
 }
