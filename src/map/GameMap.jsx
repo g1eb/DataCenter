@@ -82,7 +82,10 @@ export default function GameMap(props) {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      minZoom: 13,          // buildings are only in the tiles from here in, and they decide where you can build
+      // The map data is at its most detailed from zoom 14 in, and identical at every zoom
+      // past that. Stopping there means what counts as a building, and so what a site
+      // earns, never changes as the player zooms.
+      minZoom: 14,
       maxZoom: 17,
       attributionControl: { compact: true },
     });
