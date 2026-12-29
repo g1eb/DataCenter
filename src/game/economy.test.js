@@ -77,3 +77,11 @@ test('a facility cannot replace one its own size or bigger', () => {
   s = { ...s, money: 1e9 };
   assert.equal(reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 200, replaces: [s.centers[0].id] }), s);
 });
+
+test('a zip code with no residents can still be played', () => {
+  let s = reducer(initialState, { type: 'start', place: { ...place, population: 0 } });
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'forest', distance: null });
+  s = reducer(s, { type: 'tick' });
+  assert.equal(s.phase, 'playing');
+  assert.ok(s.money > START_MONEY - TIER_BY_ID.edge.cost);
+});

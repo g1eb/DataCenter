@@ -117,7 +117,8 @@ export function reducer(state, action) {
       const gap = state.exodusTarget - state.residentsLeft;
       const residentsLeft = gap > 0 ? state.residentsLeft + Math.max(1, Math.round(gap * 0.1)) : state.residentsLeft;
       const next = { ...state, money, earned: state.earned + income, peak: Math.max(state.peak, money), seconds: state.seconds + 1, residentsLeft: Math.min(residentsLeft, state.exodusTarget) };
-      if (next.residentsLeft >= state.place.population) return { ...next, phase: 'ended', endReason: 'empty' };
+      // A zip code nobody lives in (some are all parkland or offices) has no one to drive out.
+      if (state.place.population > 0 && next.residentsLeft >= state.place.population) return { ...next, phase: 'ended', endReason: 'empty' };
       return next;
     }
 
