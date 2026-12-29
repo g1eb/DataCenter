@@ -1,7 +1,7 @@
 {
-  "name": "data-center-tycoon",
+  "name": "build-a-data-center",
   "version": "0.1.0",
-  "description": "A satirical tycoon game about what data centers cost the places they are built in.",
+  "description": "A satirical game about what data centers cost the places they are built in.",
   "private": true,
   "license": "MIT",
   "type": "module",

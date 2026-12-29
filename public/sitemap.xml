@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Data Center Tycoon is a single page. Links such as /?zip=90210 open the same
+<!-- Build a Data Center is a single page. Links such as /?zip=90210 open the same
      page with a zip code filled in, and its canonical address is the one below. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>

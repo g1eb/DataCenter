@@ -1,10 +1,10 @@
-# Data Center Tycoon
+# Build a Data Center
 
-[![Data Center Tycoon: an isometric data center campus on a pastel map of wetland, creek and coast](public/social-preview.png)](https://data-center.build/)
+[![Build a Data Center: an isometric data center campus on a pastel map of wetland, creek and coast](public/social-preview.png)](https://data-center.build/)
 
 **[data-center.build](https://data-center.build/)**
 
-A satirical tycoon game about what data centers cost the places they are built in.
+A satirical game about what data centers cost the places they are built in.
 Enter a US zip code, and the game hands you its real map: build on the open land,
 get paid more the closer you build to people, and watch the panel that keeps the
 score your balance sheet leaves out.
