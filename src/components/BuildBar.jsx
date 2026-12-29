@@ -22,7 +22,7 @@ export default function BuildBar({ state, onSelect }) {
           >
             <span className="build-art" dangerouslySetInnerHTML={{ __html: sprite(tier.id).markup }} />
             <span className="build-name">{unlocked ? tier.name : 'Locked'}</span>
-            <span className="build-meta">{unlocked ? `${power(tier.mw)} · ${money(cost)}` : `Reach ${money(tier.cost * 0.5)}`}</span>
+            <span className="build-meta">{unlocked ? `${power(tier.mw)} · ${money(cost)}` : `Reach ${money(tier.cost)}`}</span>
             {owned > 0 && <span className="build-owned">{owned}</span>}
           </button>
         );

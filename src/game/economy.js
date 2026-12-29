@@ -29,9 +29,10 @@ export function costOf(tier, owned = 0) {
   return Math.round(tier.cost * COST_GROWTH ** owned);
 }
 
-// A tier shows up once the player has ever held half its price.
+// A tier unlocks once the player has ever held its price, so the amount shown
+// on a locked tier is also what the first one costs.
 export function isUnlocked(tier, peak) {
-  return tier === TIERS[0] || peak >= tier.cost * 0.5;
+  return tier === TIERS[0] || peak >= tier.cost;
 }
 
 export const initialState = {

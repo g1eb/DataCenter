@@ -22,6 +22,13 @@ test('only the smallest tier is unlocked at the start', () => {
   assert.deepEqual(TIERS.map((t) => isUnlocked(t, START_MONEY)), [true, false, false, false, false]);
 });
 
+test('a tier unlocks at the price of its first facility', () => {
+  const colo = TIER_BY_ID.colo;
+  assert.equal(isUnlocked(colo, colo.cost - 1), false);
+  assert.equal(isUnlocked(colo, colo.cost), true);
+  assert.equal(costOf(colo, 0), colo.cost);
+});
+
 test('placing charges the price, raises the next price and starts income', () => {
   let s = start();
   s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'wetland', distance: 200 });
