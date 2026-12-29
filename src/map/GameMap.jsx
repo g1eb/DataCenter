@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createInspector, fromScreen, VIEW } from './classify.js';
+import { createInspector, fromScreen, PAD_ASPECT, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -19,13 +19,14 @@ const REFUSALS = {
 // What tearing down the facilities with these ids pays back.
 const refundFor = (centers, ids) => centers.reduce((sum, c) => (ids.includes(c.id) ? sum + c.paid : sum), 0);
 
-// A marker element: a zero-size anchor holding the footprint ring and the artwork,
+// A marker element: a zero-size anchor holding the footprint outline and the artwork,
 // both positioned around the anchor so the pad's centre sits on the map point.
 function spriteElement(tierId, className) {
   const el = document.createElement('div');
   el.className = `dc ${className}`;
   el.dataset.tier = tierId;
-  el.innerHTML = `<div class="dc-ring"></div><div class="dc-art">${sprite(tierId).markup}</div>`;
+  // The outline is the pad's own diamond, so what lights up is exactly the ground the facility takes.
+  el.innerHTML = `<svg class="dc-ring" viewBox="-100 -100 200 200" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,-100 100,0 0,100 -100,0" /></svg><div class="dc-art">${sprite(tierId).markup}</div>`;
   return el;
 }
 
@@ -48,12 +49,11 @@ function sizeElement(el, map, lngLat) {
   artEl.style.height = `${art.h * scale}px`;
   artEl.style.left = `${art.minX * scale}px`;
   artEl.style.top = `${(art.minY - 50) * scale}px`;
-  const squash = Math.cos((map.getPitch() * Math.PI) / 180);
   const ring = el.querySelector('.dc-ring');
   ring.style.width = `${2 * radiusPx}px`;
-  ring.style.height = `${2 * radiusPx * squash}px`;
+  ring.style.height = `${2 * radiusPx * PAD_ASPECT}px`;
   ring.style.left = `${-radiusPx}px`;
-  ring.style.top = `${-radiusPx * squash}px`;
+  ring.style.top = `${-radiusPx * PAD_ASPECT}px`;
 }
 
 // Props:
