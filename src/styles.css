@@ -102,7 +102,8 @@ a:hover { color: var(--link-hover); }
 
 /* ---- Impact panel */
 
-.impact { position: absolute; top: 12px; right: 12px; width: 232px; padding: 12px 14px; background: var(--paper); border: 3px solid var(--paper-edge); border-radius: 18px; z-index: 2; }
+/* Never taller than the map: where it would be, it scrolls. */
+.impact { position: absolute; top: 12px; right: 12px; width: 232px; max-height: calc(100% - 24px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; background: var(--paper); border: 3px solid var(--paper-edge); border-radius: 18px; z-index: 2; }
 .impact h2 { margin: 0; font: 800 19px var(--display); }
 .impact-sub { margin: 0 0 8px; font-size: 12px; color: var(--ink-faint); font-style: italic; }
 .impact dl { margin: 0; }
@@ -211,4 +212,17 @@ a:hover { color: var(--link-hover); }
   .build-meta { flex-direction: column; align-items: center; line-height: 1.25; }
   .build-meta span + span::before { content: none; }
   .build-meta span + span { font-size: 12.5px; font-weight: 800; }
+}
+
+/* ---- Short screens: a phone held sideways. The panel keeps to the right and scrolls,
+   and the build bar moves to the left of it so that neither covers the other. */
+
+@media (max-height: 520px) {
+  .impact { top: 8px; right: 8px; width: 200px; max-height: calc(100% - 16px); padding: 8px 12px; }
+  .impact-sub { display: none; }
+  .impact-row { padding: 5px 0; }
+  .impact-row dd { font-size: 17px; }
+  .build-bar { left: 8px; bottom: 8px; transform: none; max-width: calc(100% - 224px); padding: 6px; gap: 6px; }
+  .build-card { width: 96px; padding: 4px 4px 6px; }
+  .build-art { width: 64px; height: 40px; }
 }
