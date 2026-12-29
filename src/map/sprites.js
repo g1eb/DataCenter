@@ -113,15 +113,18 @@ function scene() {
       const units = Math.max(1, Math.floor(w / 14));
       for (let i = 0; i < units; i++) roof += box(x + 4 + i * ((w - 8) / units), y + d * 0.25, Math.min(7, w / units - 3), d * 0.5, 3, UNIT, h).svg;
       // The end wall: two arrays of status lights, one above the other, each two
-      // rows of five. The upper array is all green; the lower has the odd amber one.
+      // rows that run the width of the wall. The upper array is all green; the
+      // lower has the odd amber one.
+      const edge = 3;                                       // bare wall left at either side
       let lights = '';
       const step = 3;                                       // from one light to the next
       const rows = [0, step, 2 * step + 2, 3 * step + 2];       // heights, with a gap between the arrays
       const bottom = h * 0.5 - rows[3] / 2;
-      const first = y + d / 2 - 2 * step;
+      const across = Math.max(2, Math.floor((d - 2 * edge) / step) + 1);   // lights in a row
+      const first = y + d / 2 - ((across - 1) * step) / 2;
       const seed = Math.round(x * 3 + y * 5);               // so no two halls blink alike
       for (let r = 0; r < rows.length; r++) {
-        for (let c = 0; c < 5; c++) {
+        for (let c = 0; c < across; c++) {
           const amber = r < 2 && (c * 2 + r * 3 + seed) % 5 < 2;
           const pace = (c + r * 2 + seed) % 4 === 0 ? 'fast' : '';
           lights += led(x + w, first + c * step, bottom + rows[r], 'right', amber ? AMBER : GREEN, pace, 1.05);
