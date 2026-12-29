@@ -1,0 +1,105 @@
+// Reads the land under a prospective building site straight from the map tiles
+// that are already drawn, so no extra data has to be downloaded.
+
+// Style layers that mean "people are here".
+const POPULATED = ['building', 'building-top', 'landuse-residential', 'landuse-commercial', 'landuse-industrial', 'landuse-hospital', 'landuse-school', 'landuse-cemetery', 'landuse-railway', 'aeroway-area'];
+const WATER = ['water', 'water-intermittent'];
+// Style layers that mean "nobody lives here", mapped to the kinds in game/tiers.js.
+const NATURE_LAYERS = {
+  'pastel-wetland': 'wetland',
+  'pastel-protected-park': 'reserve',
+  'landcover-wood': 'forest',
+  'landcover-grass-park': 'park',
+  'landcover-grass': 'grass',
+  'landcover-sand': 'sand',
+};
+// When several kinds overlap (a wetland inside a reserve), the first one here wins.
+const NATURE_ORDER = ['wetland', 'forest', 'reserve', 'park', 'sand', 'grass'];
+
+const RINGS = [150, 300, 600, 1000, 1600];   // metres searched for the nearest homes
+const DIRECTIONS = 12;
+
+const M_PER_DEG = 111320;
+
+export function offset(lngLat, east, north) {
+  return {
+    lng: lngLat.lng + east / (M_PER_DEG * Math.cos((lngLat.lat * Math.PI) / 180)),
+    lat: lngLat.lat + north / M_PER_DEG,
+  };
+}
+
+export function metresBetween(a, b) {
+  const dx = (a.lng - b.lng) * M_PER_DEG * Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
+  const dy = (a.lat - b.lat) * M_PER_DEG;
+  return Math.hypot(dx, dy);
+}
+
+export function metresPerPixel(zoom, lat) {
+  return (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
+}
+
+// A closed ring of [lng, lat] around a point, for GeoJSON.
+export function circle(lngLat, radius, steps = 48) {
+  const ring = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    const p = offset(lngLat, Math.cos(a) * radius, Math.sin(a) * radius);
+    ring.push([p.lng, p.lat]);
+  }
+  return ring;
+}
+
+export function createInspector(map) {
+  const present = (ids) => ids.filter((id) => map.getLayer(id));
+  const populated = present(POPULATED);
+  const all = present([...POPULATED, ...WATER, ...Object.keys(NATURE_LAYERS)]);
+  const canvas = map.getCanvas();
+
+  const onScreen = (p) => p.x >= 0 && p.y >= 0 && p.x <= canvas.clientWidth && p.y <= canvas.clientHeight;
+
+  // 'populated' | 'water' | a nature kind | 'open', or null when off screen.
+  function kindAt(lngLat) {
+    const p = map.project(lngLat);
+    if (!onScreen(p)) return null;
+    const ids = new Set(map.queryRenderedFeatures(p, { layers: all }).map((f) => f.layer.id));
+    if (populated.some((id) => ids.has(id))) return 'populated';
+    if (WATER.some((id) => ids.has(id))) return 'water';
+    const kinds = new Set([...ids].map((id) => NATURE_LAYERS[id]));
+    return NATURE_ORDER.find((k) => kinds.has(k)) || 'open';
+  }
+
+  function nearestHomes(lngLat) {
+    for (const r of RINGS) {
+      for (let i = 0; i < DIRECTIONS; i++) {
+        const a = (i / DIRECTIONS) * 2 * Math.PI;
+        const p = map.project(offset(lngLat, Math.cos(a) * r, Math.sin(a) * r));
+        if (onScreen(p) && map.queryRenderedFeatures(p, { layers: populated }).length) return r;
+      }
+    }
+    return null;
+  }
+
+  // Can `tier` be built with its centre at `lngLat`?
+  // -> { ok, reason?, nature?, distance? }   distance: metres to the nearest homes, or null
+  return function inspect(lngLat, tier, centers, tierById) {
+    for (const c of centers) {
+      if (metresBetween(lngLat, c) < (tier.radius + tierById[c.tierId].radius) * 0.9) return { ok: false, reason: 'overlap' };
+    }
+    const samples = [lngLat];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 2 * Math.PI;
+      samples.push(offset(lngLat, Math.cos(a) * tier.radius, Math.sin(a) * tier.radius));
+      if (i % 2 === 0) samples.push(offset(lngLat, Math.cos(a) * tier.radius * 0.5, Math.sin(a) * tier.radius * 0.5));
+    }
+    const kinds = samples.map(kindAt).filter(Boolean);
+    if (kinds.includes('populated')) return { ok: false, reason: 'populated' };
+    const wet = kinds.filter((k) => k === 'water').length;
+    if (kinds[0] === 'water' || wet > kinds.length / 3) return { ok: false, reason: 'water' };
+
+    const tally = {};
+    for (const k of kinds) if (k !== 'water') tally[k] = (tally[k] || 0) + 1;
+    // Any real habitat under the footprint counts, even when bare ground is the majority.
+    const nature = Object.keys(tally).filter((k) => k !== 'open').sort((a, b) => tally[b] - tally[a])[0] || 'open';
+    return { ok: true, nature, distance: nearestHomes(lngLat) };
+  };
+}
