@@ -119,3 +119,31 @@ test('cashing out can be undone: the same game carries on', () => {
   assert.deepEqual(resumed, s);
   assert.ok(reducer(resumed, { type: 'tick' }).money > s.money);
 });
+
+test('removing a facility gives back what was paid for it, and nothing else', () => {
+  let s = start();
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'forest', distance: 100 });
+  s = { ...s, money: 20e6 };
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 1, lat: 0, nature: 'forest', distance: 100 });
+  const [first, second] = s.centers;
+  assert.ok(second.paid > first.paid, 'the second one cost more');
+  const after = reducer(s, { type: 'remove', id: second.id });
+  assert.equal(after.money, s.money + second.paid);
+  assert.equal(after.spent, s.spent - second.paid);
+  assert.deepEqual(after.centers, [first]);
+  assert.equal(after.counts.edge, 1);
+  assert.equal(after.mw, TIER_BY_ID.edge.mw);
+  assert.equal(after.acres, TIER_BY_ID.edge.acres);
+  assert.equal(incomePerSecond(after), first.income);
+  assert.equal(after.wildlife, s.wildlife, 'the animals do not come back');
+  assert.equal(after.exodusTarget, s.exodusTarget, 'nor do the neighbors');
+  assert.equal(costOf(TIER_BY_ID.edge, after.counts.edge), second.paid, 'the next one costs what this one did');
+});
+
+test('only a facility that is there can be removed, and only during play', () => {
+  let s = start();
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 100 });
+  assert.equal(reducer(s, { type: 'remove', id: 99 }), s);
+  const ended = reducer(s, { type: 'end' });
+  assert.equal(reducer(ended, { type: 'remove', id: s.centers[0].id }), ended);
+});

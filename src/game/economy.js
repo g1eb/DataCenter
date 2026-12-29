@@ -110,6 +110,25 @@ export function reducer(state, action) {
       };
     }
 
+    // Tears one facility down and hands back what was paid for it.
+    case 'remove': {
+      if (state.phase !== 'playing') return state;
+      const center = state.centers.find((c) => c.id === action.id);
+      if (!center) return state;
+      const tier = TIER_BY_ID[center.tierId];
+      return {
+        ...state,
+        money: state.money + center.paid,
+        spent: state.spent - center.paid,
+        centers: state.centers.filter((c) => c !== center),
+        counts: { ...state.counts, [tier.id]: state.counts[tier.id] - 1 },
+        // As when a bigger facility replaces it: the land, the power and the water
+        // are given up, but the animals and the neighbors do not come back.
+        acres: state.acres - tier.acres,
+        mw: state.mw - tier.mw,
+      };
+    }
+
     case 'tick': {
       if (state.phase !== 'playing') return state;
       const income = incomePerSecond(state);
