@@ -20,10 +20,16 @@ const REFUSALS = {
 // What tearing down the facilities with these ids pays back.
 const refundFor = (centers, ids) => centers.reduce((sum, c) => (ids.includes(c.id) ? sum + c.paid : sum), 0);
 
-const TAP_HINT = 'Tap again to build';
-
-// Fills the tooltip under the cursor: an optional income figure, then one or two lines of text.
-function label(el, rate, ...lines) {
+// Fills the tooltip: an optional income figure, then lines of text, then, for a
+// site picked by tap, the buttons that build there or let go of it.
+// It is called every second as the budget changes, so it leaves the tooltip
+// alone when nothing in it has changed: rebuilding a button under a finger
+// that is halfway through pressing it would lose the press.
+function label(el, rate, lines, buttons = false) {
+  const text = lines.filter(Boolean);
+  const signature = JSON.stringify([rate, text, buttons]);
+  if (el.dataset.signature === signature) return;
+  el.dataset.signature = signature;
   el.replaceChildren();
   if (rate) {
     const big = document.createElement('strong');
@@ -31,10 +37,15 @@ function label(el, rate, ...lines) {
     big.textContent = rate;
     el.appendChild(big);
   }
-  for (const line of lines.filter(Boolean)) {
+  for (const line of text) {
     const row = document.createElement('span');
     row.textContent = line;
-    if (line === TAP_HINT) row.className = 'dc-label-hint';
+    el.appendChild(row);
+  }
+  if (buttons) {
+    const row = document.createElement('span');
+    row.className = 'dc-label-actions';
+    row.innerHTML = '<button type="button" class="dc-build">Build here</button><button type="button" class="dc-cancel" aria-label="Cancel">✕</button>';
     el.appendChild(row);
   }
 }
@@ -166,6 +177,18 @@ export default function GameMap(props) {
         const el = spriteElement(tier.id, 'dc-ghost');
         ghostLabel = document.createElement('div');
         ghostLabel.className = 'dc-label';
+        // The tooltip's buttons are the only part of a facility that can be pressed.
+        // Presses on them are kept from the map underneath, which would otherwise
+        // read each one as a tap on that spot.
+        for (const type of ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'dblclick']) {
+          ghostLabel.addEventListener(type, (e) => { if (e.target.closest('button')) e.stopPropagation(); });
+        }
+        ghostLabel.addEventListener('click', (e) => {
+          if (!e.target.closest('button')) return;
+          e.stopPropagation();
+          if (e.target.closest('.dc-build')) buildChosen();
+          else letGo();
+        });
         el.appendChild(ghostLabel);
         ghost = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
       }
@@ -176,10 +199,10 @@ export default function GameMap(props) {
       const refund = info.ok ? refundFor(centers, info.replaces) : 0;
       if (!info.ok) {
         el.dataset.state = 'bad';
-        label(ghostLabel, null, REFUSALS[info.reason]);
+        label(ghostLabel, null, [REFUSALS[info.reason]]);
       } else if (budget + refund < cost) {
         el.dataset.state = 'poor';
-        label(ghostLabel, null, `Need ${money(cost - refund)}`);
+        label(ghostLabel, null, [`Need ${money(cost - refund)}`]);
       } else {
         // What this exact spot would pay, large and in the header's gold, then why:
         // the land, how far the nearest homes are, and what that distance does to the income.
@@ -187,7 +210,7 @@ export default function GameMap(props) {
         const homes = info.distance == null ? 'far from any homes' : `homes ${distance(info.distance)} away`;
         const why = `${NATURE[info.nature].label} · ${homes} · location ×${proximityFactor(info.distance).toFixed(1)}`;
         const swap = info.replaces.length ? `Replaces ${info.replaces.length} smaller · ${money(refund)} back` : null;
-        label(ghostLabel, `+${money(quote(tier, info.distance))}/s`, why, swap, chosen && TAP_HINT);
+        label(ghostLabel, `+${money(quote(tier, info.distance))}/s`, [why, swap], Boolean(chosen));
       }
       fitLabel(el, map, lngLat);
     };
@@ -229,11 +252,14 @@ export default function GameMap(props) {
       scheduleGhost();
     });
 
-    // Touch screens have no hover, so placing takes two taps there: the first picks
-    // a site and shows what it would pay, the second builds. A finger also sets off
+    // Touch screens have no hover, so placing takes two steps there: a tap picks a
+    // site and shows what it would pay, and a button in the tooltip builds. A finger also sets off
     // the browser's stand-in mouse events a moment later; those are told apart by time.
     const fromTouch = () => performance.now() - lastTouch < 800;
-    map.on('touchstart', () => { lastTouch = performance.now(); });
+    // Noted for a finger anywhere on the page, before anything else sees it, so it
+    // is also known for presses on the tooltip's buttons, which never reach the map.
+    const noteTouch = () => { lastTouch = performance.now(); };
+    window.addEventListener('touchstart', noteTouch, { capture: true, passive: true });
 
     map.on('mousemove', (e) => {
       if (fromTouch()) return;
@@ -244,42 +270,41 @@ export default function GameMap(props) {
     map.on('mouseout', () => { if (!chosen) { pointer = null; hideGhost(); } });
     map.on('move', () => { resizeAll(); scheduleGhost(); });
 
-    // Is this tap the second one, on the site already picked? Small facilities are
-    // only a few millimetres across on a phone, so a tap counts if it lands on the
-    // pad, anywhere within a fingertip of its centre, or on the tooltip.
-    const confirms = (e) => {
-      const el = ghost?.getElement();
-      if (!el || el.dataset.state === 'hidden') return false;
-      const centre = map.project(chosen);
-      const reach = Math.max(44, el.querySelector('.dc-ring').getBoundingClientRect().width / 2);
-      if (Math.hypot(e.point.x - centre.x, e.point.y - centre.y) <= reach) return true;
-      const tip = el.querySelector('.dc-label').getBoundingClientRect();
-      const { clientX: x, clientY: y } = e.originalEvent;
-      return x >= tip.left && x <= tip.right && y >= tip.top && y <= tip.bottom;
+    // Builds `tier` at `site` if it can be built there and paid for. Says whether it did.
+    const build = (site) => {
+      const { tier, cost, money: budget, centers, onPlace } = live.current;
+      const info = inspect(site, tier, centers, TIER_BY_ID);
+      if (!info.ok || budget + refundFor(centers, info.replaces) < cost) return false;
+      onPlace({ tierId: tier.id, lng: site.lng, lat: site.lat, nature: info.nature, distance: info.distance, replaces: info.replaces });
+      return true;
+    };
+
+    // The tooltip's two buttons, for a site picked by tap.
+    const buildChosen = () => {
+      const { active, tier } = live.current;
+      if (active && tier && inspect && chosen && build(chosen)) chosen = null;
+      scheduleGhost();
+    };
+    const letGo = () => {
+      chosen = null;
+      scheduleGhost();
     };
 
     map.on('click', (e) => {
-      const { active, tier, cost, money: budget, centers, onPlace } = live.current;
+      const { active, tier, centers } = live.current;
       if (!active || !tier || !inspect) return;
-      const touch = fromTouch();
-      if (touch && !(chosen && confirms(e))) {
-        // First tap, or a tap somewhere else: pick this site. The map stays where it is;
-        // the tooltip moves itself to stay in view.
-        chosen = snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
+      const site = snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
+      if (fromTouch()) {
+        // A tap never builds. It picks a site, or moves the pick, so the player can try
+        // spot after spot and see what each would pay; "Build here" in the tooltip builds.
+        // The map stays where it is; the tooltip moves itself to stay in view.
+        chosen = site;
         pointer = null;
-        scheduleGhost();
-        return;
-      }
-      const site = touch ? chosen : snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
-      const info = inspect(site, tier, centers, TIER_BY_ID);
-      if (!info.ok || budget + refundFor(centers, info.replaces) < cost) {
+      } else if (!build(site)) {
         // Nothing to build: leave the tooltip up, saying why.
-        if (!touch) pointer = e.point;
-        scheduleGhost();
-        return;
+        pointer = e.point;
       }
-      onPlace({ tierId: tier.id, lng: site.lng, lat: site.lat, nature: info.nature, distance: info.distance, replaces: info.replaces });
-      if (touch) { chosen = null; scheduleGhost(); }
+      scheduleGhost();
     });
 
     // The grid of noted buildings is laid out for one neighbourhood. For a new one,
@@ -294,6 +319,7 @@ export default function GameMap(props) {
 
     api.current = { map, syncCenters, scheduleGhost, moveTo };
     return () => {
+      window.removeEventListener('touchstart', noteTouch, { capture: true });
       cancelAnimationFrame(frame);
       api.current = null;
       map.remove();
