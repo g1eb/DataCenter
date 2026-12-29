@@ -48,10 +48,14 @@ residents and labels it as such.
   budget grows.
 - **Externalities** (`src/game/tiers.js`): wildlife, water, power and residents
   leaving. The per-megawatt constants are rough public ballparks, not measurements.
+- **Sound** (`src/audio/`): everything is generated in the browser with the Web
+  Audio API; there are no audio files. Wind, surf, songbirds and gulls play until
+  you build. Each megawatt adds transformer hum and fan roar and takes birdsong
+  away, and placing a facility plays a whoosh, a thud and a reversing truck.
 - **Sprites** (`src/map/sprites.js`): flat pastel isometric SVG, generated in code.
 
 ## Next
 
 - Wildlife sprites on the map (herons in the wetland), animated with GSAP
-- WebAudio soundscape: reeds, frogs and birds that the hum gradually masks
+- Sound that depends on where you are looking: louder hum near a facility
 - Before-and-after slider
