@@ -38,25 +38,30 @@ function scene() {
     return `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" ${attrs}/>`;
   };
 
+  // Buildings are placed through P(), which can pull the whole layout in toward
+  // the middle of the pad to leave room round the edge. See fit() below.
+  let shrink = 1, margin = 0;
+  const P = (x, y, z = 0) => pt(margin + x * shrink, margin + y * shrink, z * shrink);
+
   const add = (depth, svg, pts) => { items.push({ depth, svg }); all.push(...pts); };
 
   function box(x, y, w, d, h, c, z0 = 0) {
-    const top = [pt(x, y, z0 + h), pt(x + w, y, z0 + h), pt(x + w, y + d, z0 + h), pt(x, y + d, z0 + h)];
-    const left = [pt(x, y + d, z0), pt(x + w, y + d, z0), pt(x + w, y + d, z0 + h), pt(x, y + d, z0 + h)];
-    const right = [pt(x + w, y, z0), pt(x + w, y + d, z0), pt(x + w, y + d, z0 + h), pt(x + w, y, z0 + h)];
+    const top = [P(x, y, z0 + h), P(x + w, y, z0 + h), P(x + w, y + d, z0 + h), P(x, y + d, z0 + h)];
+    const left = [P(x, y + d, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + h), P(x, y + d, z0 + h)];
+    const right = [P(x + w, y, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + h), P(x + w, y, z0 + h)];
     return { svg: polygon(left, c.left) + polygon(right, c.right) + polygon(top, c.top), pts: [...top, ...left, ...right] };
   }
 
   // A status light. `pace` is how it blinks: '' steadily on and off, 'fast' for
   // the flicker of busy hardware, 'slow' for a beacon that swells and fades.
   const led = (x, y, z, color = GREEN, pace = '', r = 1.5) => {
-    const [cx, cy] = pt(x, y, z);
+    const [cx, cy] = P(x, y, z);
     const cls = pace ? `dc-led dc-led-${pace}` : 'dc-led';
     return `<circle class="${cls}" style="animation-delay:${(-(n++ * 0.37) % 2.4).toFixed(2)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}"/>`;
   };
 
   const steam = (x, y, z) => {
-    const [cx, cy] = pt(x, y, z);
+    const [cx, cy] = P(x, y, z);
     return [0, 1, 2].map((i) => `<circle class="dc-steam" style="animation-delay:${-(i + (n++ % 3) * 0.4)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="#fff"/>`).join('');
   };
 
@@ -64,7 +69,7 @@ function scene() {
     // A server hall: long box, a tinted window band, rooftop chillers and status lights.
     hall(x, y, w, d, h = 20) {
       const body = box(x, y, w, d, h, HALL);
-      const band = polygon([pt(x, y + d, h * 0.45), pt(x + w, y + d, h * 0.45), pt(x + w, y + d, h * 0.7), pt(x, y + d, h * 0.7)], '#8FC3D3');
+      const band = polygon([P(x, y + d, h * 0.45), P(x + w, y + d, h * 0.45), P(x + w, y + d, h * 0.7), P(x, y + d, h * 0.7)], '#8FC3D3');
       let roof = '';
       const units = Math.max(1, Math.floor(w / 14));
       for (let i = 0; i < units; i++) roof += box(x + 4 + i * ((w - 8) / units), y + d * 0.25, Math.min(7, w / units - 3), d * 0.5, 3, UNIT, h).svg;
@@ -74,7 +79,7 @@ function scene() {
       // The long wall: a row of rack lights flickering under the window band.
       const racks = Math.max(3, Math.floor(w / 8));
       for (let i = 0; i < racks; i++) lights += led(x + ((i + 0.5) * w) / racks, y + d, h * 0.24, RACK[(i + Math.round(x + y)) % RACK.length], i % 3 === 1 ? 'fast' : '', 1.1);
-      add(x + y + w + d, body.svg + band + roof + lights, [...body.pts, pt(x, y, h + 3)]);
+      add(x + y + w + d, body.svg + band + roof + lights, [...body.pts, P(x, y, h + 3)]);
     },
     // Substation or generator yard.
     yard(x, y, w, d, h = 8) {
@@ -87,7 +92,7 @@ function scene() {
       const b = box(x, y, s, s, h, TOWER);
       // A red beacon on the rim, so aircraft can see it.
       const beacon = led(x + s, y + s, h, RED, 'slow', 1.8);
-      add(x + y + 2 * s, b.svg + beacon + steam(x + s / 2, y + s / 2, h + 3), [...b.pts, pt(x + s / 2, y + s / 2, h + 22)]);
+      add(x + y + 2 * s, b.svg + beacon + steam(x + s / 2, y + s / 2, h + 3), [...b.pts, P(x + s / 2, y + s / 2, h + 22)]);
     },
     // Gas plant: a block with two stacks.
     plant(x, y, w, d, h = 14) {
@@ -96,7 +101,13 @@ function scene() {
       const s2 = box(x + w * 0.6, y + d * 0.3, 5, 5, 20, STACK, h);
       const beacons = led(x + w * 0.2 + 5, y + d * 0.3 + 5, h + 20, RED, 'slow', 1.8) + led(x + w * 0.6 + 5, y + d * 0.3 + 5, h + 20, RED, 'slow', 1.8)
         + led(x + w, y + d * 0.5, h * 0.5, AMBER, 'fast', 1.2) + led(x + w * 0.3, y + d, h * 0.4, GREEN, '', 1.2) + led(x + w * 0.7, y + d, h * 0.4, AMBER, 'fast', 1.2);
-      add(x + y + w + d, b.svg + s1.svg + s2.svg + beacons + steam(x + w * 0.2 + 2.5, y + d * 0.3 + 2.5, h + 23) + steam(x + w * 0.6 + 2.5, y + d * 0.3 + 2.5, h + 23), [...b.pts, ...s1.pts, ...s2.pts, pt(x + w * 0.2, y + d * 0.3, h + 42)]);
+      add(x + y + w + d, b.svg + s1.svg + s2.svg + beacons + steam(x + w * 0.2 + 2.5, y + d * 0.3 + 2.5, h + 23) + steam(x + w * 0.6 + 2.5, y + d * 0.3 + 2.5, h + 23), [...b.pts, ...s1.pts, ...s2.pts, P(x + w * 0.2, y + d * 0.3, h + 42)]);
+    },
+    // Shrinks everything built after this call so it stands `space` units in from
+    // every edge of the pad: room for a road round a layout that would otherwise fill it.
+    fit(space) {
+      margin = space;
+      shrink = (PAD - 2 * space) / PAD;
     },
     // A service road round the edge of the pad. It runs right up to the pad's
     // edges at the same place on every pad, so when two facilities of a kind
@@ -160,12 +171,16 @@ const LAYOUTS = {
     s.yard(66, 72, 18, 14);
   },
   hyper(s) {
+    s.ringRoad(5, 6);
+    s.fit(9);
     s.hall(8, 6, 84, 28);
     s.hall(8, 42, 84, 28);
     s.yard(10, 80, 26, 12);
     s.tower(60, 78, 16);
   },
   ultra(s) {
+    s.ringRoad(5, 6);
+    s.fit(9);
     s.hall(5, 5, 42, 32);
     s.hall(53, 5, 42, 32);
     s.hall(5, 43, 42, 32);
@@ -175,6 +190,8 @@ const LAYOUTS = {
     s.tower(72, 81, 14);
   },
   giga(s) {
+    s.ringRoad(5, 6);
+    s.fit(9);
     for (const y of [4, 38]) for (const x of [4, 36.5, 69]) s.hall(x, y, 27, 28, 22);
     s.plant(5, 74, 36, 20);
     s.tower(50, 78, 13, 24);
