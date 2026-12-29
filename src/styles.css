@@ -161,11 +161,11 @@ a:hover { color: var(--link-hover); }
 .dc-steam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dc-steam 3s ease-out infinite; }
 @keyframes dc-steam { 0% { opacity: 0; transform: translateY(0) scale(.5); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-18px) scale(1.7); } }
 
-/* The crane is only there on a facility that has just been built. It makes three trips with
+/* The crane is only there on a facility that has just been built. It makes one trip with
    its crate, then goes: the work is done. Its trolley runs out along the jib, the cable pays
    out and the crate goes down with it, and back again. */
 .dc-crane { display: none; }
-.dc-built .dc-crane { display: inline; animation: dc-crane-leave 1.6s ease-in 36s forwards; }
+.dc-built .dc-crane { display: inline; animation: dc-crane-leave 1.6s ease-in 11.5s forwards; }
 @keyframes dc-crane-leave { to { opacity: 0; visibility: hidden; } }
 .dc-trolley { animation: dc-trolley 12s ease-in-out infinite; }
 @keyframes dc-trolley { 0%, 8% { transform: translate(0, 0); } 34%, 70% { transform: translate(var(--dx), var(--dy)); } 96%, 100% { transform: translate(0, 0); } }
