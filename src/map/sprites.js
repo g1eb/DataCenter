@@ -29,6 +29,7 @@ const AMBER = '#FFC857';
 const BLUE = '#7FC8FF';
 const SCAN_RED = '#FF3B2F';
 const SCAN_BLUE = '#3FA9FF';
+const FAN = { well: '#6E8792', blades: '#B9CDD4' };
 const RACK = [GREEN, GREEN, AMBER, GREEN, BLUE, GREEN, RED];     // mostly healthy
 
 function scene() {
@@ -99,19 +100,47 @@ function scene() {
       + '</g>';
   };
 
+  // A circle lying flat at height z, as this view shows it: an ellipse twice as
+  // wide as it is tall.
+  const disc = (x, y, z, r, fill) => {
+    const [cx, cy] = P(x, y, z);
+    return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(r * shrink * Math.SQRT2 * C).toFixed(2)}" ry="${(r * shrink * Math.SQRT1_2).toFixed(2)}" fill="${fill}"/>`;
+  };
+
+  // A row of cooling units on a roof at height z, filling the strip from (x, y)
+  // that is w long and d deep. Each is a low box with its fans let into the top.
+  const coolers = (x, y, w, d, z) => {
+    const count = Math.max(1, Math.floor((w + 2) / 9));
+    const pitch = w / count;
+    const wide = pitch - 2;
+    const fans = Math.max(1, Math.round(d / wide));
+    const r = Math.min(wide, d / fans) * 0.36;
+    let svg = '';
+    for (let i = 0; i < count; i++) {
+      const ux = x + i * pitch + 1;
+      svg += box(ux, y, wide, d, 2.5, UNIT, z).svg;
+      for (let j = 0; j < fans; j++) {
+        const fy = y + ((j + 0.5) * d) / fans;
+        svg += disc(ux + wide / 2, fy, z + 2.5, r, FAN.well) + disc(ux + wide / 2, fy, z + 2.5, r * 0.45, FAN.blades);
+      }
+    }
+    return svg;
+  };
+
   const steam = (x, y, z) => {
     const [cx, cy] = P(x, y, z);
     return [0, 1, 2].map((i) => `<circle class="dc-steam" style="animation-delay:${-(i + (n++ % 3) * 0.4)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="#fff"/>`).join('');
   };
 
   return {
-    // A server hall: long box, a tinted window band, rooftop chillers and status lights.
+    // A server hall: long box, a tinted window band, cooling units on the roof and status lights.
     hall(x, y, w, d, h = 20) {
       const body = box(x, y, w, d, h, HALL);
       const band = polygon([P(x, y + d, h * 0.45), P(x + w, y + d, h * 0.45), P(x + w, y + d, h * 0.7), P(x, y + d, h * 0.7)], '#8FC3D3');
-      let roof = '';
-      const units = Math.max(1, Math.floor(w / 14));
-      for (let i = 0; i < units; i++) roof += box(x + 4 + i * ((w - 8) / units), y + d * 0.25, Math.min(7, w / units - 3), d * 0.5, 3, UNIT, h).svg;
+      // The roof: a row of cooling units along the back.
+      const rim = 2.5;                                      // bare roof left round the edge
+      const cooled = (d - 2 * rim) * 0.4;                   // how deep the row of cooling units is
+      const roof = coolers(x + rim, y + rim, w - 2 * rim, cooled, h);
       // The end wall: two arrays of status lights, one above the other, each two
       // rows that run the width of the wall. The upper array is all green; the
       // lower has the odd amber one.
