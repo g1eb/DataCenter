@@ -1,5 +1,9 @@
 # Data Center Tycoon
 
+[![Data Center Tycoon: an isometric data center campus on a pastel map of wetland, creek and coast](public/social-preview.png)](https://data-center.build/)
+
+**[data-center.build](https://data-center.build/)**
+
 A satirical tycoon game about what data centers cost the places they are built in.
 Enter a US zip code, and the game hands you its real map: build on the open land,
 get paid more the closer you build to people, and watch the panel that keeps the
@@ -76,6 +80,17 @@ What to keep in mind when quoting them:
   it is to homes. The shares are in `src/game/tiers.js`.
 - Where the Census has no area for a zip code, the game uses a placeholder of
   25,000 residents and guesses homes at 2.5 people each, and labels both.
+
+## Search and sharing
+
+The tags in `index.html` assume the site lives at `https://data-center.build/`:
+the canonical address, the link preview tags and the structured data all name it,
+as do `public/robots.txt` and `public/sitemap.xml`. Change all of them together if
+the site moves.
+
+The card shown when a link is shared is `public/social-preview.png` (1200 × 630).
+Its artwork is `scripts/social-preview.html`; the comment at the top of that file
+says how to redraw it.
 
 ## Next
 
