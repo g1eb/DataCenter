@@ -112,9 +112,21 @@ function scene() {
       let roof = '';
       const units = Math.max(1, Math.floor(w / 14));
       for (let i = 0; i < units; i++) roof += box(x + 4 + i * ((w - 8) / units), y + d * 0.25, Math.min(7, w / units - 3), d * 0.5, 3, UNIT, h).svg;
-      // The end wall: a panel of four status lights.
-      let lights = led(x + w, y + d * 0.3, h * 0.6, 'right') + led(x + w, y + d * 0.7, h * 0.6, 'right', RED)
-        + led(x + w, y + d * 0.3, h * 0.3, 'right', AMBER, 'fast', 1.1) + led(x + w, y + d * 0.7, h * 0.3, 'right', GREEN, 'fast', 1.1);
+      // The end wall: two arrays of status lights, one above the other, each two
+      // rows of five. The upper array is all green; the lower has the odd amber one.
+      let lights = '';
+      const step = 3;                                       // from one light to the next
+      const rows = [0, step, 2 * step + 2, 3 * step + 2];       // heights, with a gap between the arrays
+      const bottom = h * 0.5 - rows[3] / 2;
+      const first = y + d / 2 - 2 * step;
+      const seed = Math.round(x * 3 + y * 5);               // so no two halls blink alike
+      for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < 5; c++) {
+          const amber = r < 2 && (c * 2 + r * 3 + seed) % 5 < 2;
+          const pace = (c + r * 2 + seed) % 4 === 0 ? 'fast' : '';
+          lights += led(x + w, first + c * step, bottom + rows[r], 'right', amber ? AMBER : GREEN, pace, 1.05);
+        }
+      }
       // The long wall: a row of rack lights flickering under the window band.
       const racks = Math.max(3, Math.floor(w / 8));
       for (let i = 0; i < racks; i++) lights += led(x + ((i + 0.5) * w) / racks, y + d, h * 0.24, 'left', RACK[(i + Math.round(x + y)) % RACK.length], i % 3 === 1 ? 'fast' : '', 1);
