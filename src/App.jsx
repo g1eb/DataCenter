@@ -52,7 +52,7 @@ export default function App() {
               <span className="cash-num" key={income > 0 ? state.seconds : 'idle'} data-earning={income > 0 ? '' : undefined}>{money(state.money)}</span>
               <span className="cash-rate">+{money(income)}/s</span>
             </div>
-            <div className="place-chip" title={state.place.populationEstimated ? 'Placeholder population: add a Census API key to .env.local for the real figure.' : 'US Census Bureau, American Community Survey'}>
+            <div className="place-chip" title={state.place.populationEstimated ? 'No Census figure for this zip code, so the game is using a placeholder.' : state.place.populationSource}>
               <strong>{state.place.name}, {state.place.state} {state.place.zip}</strong>
               <span>{state.place.populationEstimated ? '~' : ''}{count(population)} residents{state.place.populationEstimated ? ' (placeholder)' : ''}</span>
             </div>

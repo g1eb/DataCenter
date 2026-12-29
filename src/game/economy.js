@@ -36,7 +36,7 @@ export function isUnlocked(tier, peak) {
 
 export const initialState = {
   phase: 'intro',            // intro | playing | ended
-  place: null,               // { zip, name, state, lat, lng, population, populationEstimated }
+  place: null,               // { zip, name, state, lat, lng, population, households, populationEstimated, populationSource }
   money: START_MONEY,
   peak: START_MONEY,
   earned: 0,
@@ -144,7 +144,8 @@ export function impacts(state) {
     gallonsPerDay: gallons,
     waterHomes: Math.round(gallons / GALLONS_PER_HOME_DAY),
     powerHomes: state.mw * HOMES_PER_MW,
-    localHomes: Math.round(population / PEOPLE_PER_HOME),
+    // The Census household count when there is one; otherwise a guess from the population.
+    localHomes: state.place?.households ?? Math.round(population / PEOPLE_PER_HOME),
     residentsLeft: state.residentsLeft,
     population,
   };

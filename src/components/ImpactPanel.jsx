@@ -6,7 +6,7 @@ export function impactRows(state) {
   const share = i.population ? Math.round((i.residentsLeft / i.population) * 100) : 0;
   return [
     { label: 'Wildlife displaced', value: count(i.wildlife), note: `${count(i.acres)} ${i.acres === 1 ? 'acre' : 'acres'} of habitat paved` },
-    { label: 'Water for cooling', value: `${count(i.gallonsPerDay)} gal/day`, note: `What ${count(i.waterHomes)} homes use. This zip code has about ${count(i.localHomes)}.` },
+    { label: 'Water for cooling', value: `${count(i.gallonsPerDay)} gal/day`, note: `What ${count(i.waterHomes)} homes use. This zip code has ${state.place?.households != null ? '' : 'about '}${count(i.localHomes)}.` },
     { label: 'Power drawn', value: power(i.mw), note: `What ${count(i.powerHomes)} homes use` },
     { label: 'Neighbors gone', value: count(i.residentsLeft), note: `${share}% of ${count(i.population)} residents: noise, rates, the view` },
   ];

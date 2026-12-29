@@ -85,3 +85,9 @@ test('a zip code with no residents can still be played', () => {
   assert.equal(s.phase, 'playing');
   assert.ok(s.money > START_MONEY - TIER_BY_ID.edge.cost);
 });
+
+test('the local home count is the Census figure when there is one', () => {
+  const counted = reducer(initialState, { type: 'start', place: { ...place, households: 11234 } });
+  assert.equal(impacts(counted).localHomes, 11234);
+  assert.equal(impacts(start()).localHomes, Math.round(place.population / 2.5));
+});

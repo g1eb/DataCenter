@@ -1,18 +1,18 @@
 import { FALLBACK_POPULATION } from '../game/economy.js';
 
-// American Community Survey 5-year estimates, table B01003 (total population),
-// by ZIP Code Tabulation Area. The Census API needs a free key on every request.
-const ACS_YEAR = 2023;
-const CENSUS_KEY = import.meta.env.VITE_CENSUS_API_KEY;
+// Population and households for every zip code area, from the US Census Bureau.
+// The file is built by `npm run fetch:census` and loaded once, on the first lookup.
+//   { source, year, zips: { '90210': [population, households], ... } }
+const CENSUS_URL = `${import.meta.env.BASE_URL}data/zcta.json`;
+let census;
 
-async function fetchPopulation(zip) {
-  if (!CENSUS_KEY) return null;
-  const url = `https://api.census.gov/data/${ACS_YEAR}/acs/acs5?get=NAME,B01003_001E&for=zip%20code%20tabulation%20area:${zip}&key=${encodeURIComponent(CENSUS_KEY)}`;
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  const rows = await res.json();            // [[headers], [name, population, zcta]]
-  const population = Number(rows?.[1]?.[1]);
-  return Number.isFinite(population) && population > 0 ? population : null;
+function loadCensus() {
+  census ??= fetch(CENSUS_URL)
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => (data?.zips ? data : null))
+    // Not generated yet, or offline: the game falls back to a labelled placeholder.
+    .catch(() => null);
+  return census;
 }
 
 // Turns a five-digit zip code into a place the game can start in.
@@ -30,14 +30,18 @@ export async function lookupZip(zip) {
   const spot = data.places?.[0];
   if (!spot) throw new Error('not-found');
 
-  const population = await fetchPopulation(zip).catch(() => null);
+  // Zip codes that are only PO boxes or a single building have no Census area of their own.
+  const table = await loadCensus();
+  const row = table?.zips[zip];
   return {
     zip,
     name: spot['place name'],
     state: spot['state abbreviation'],
     lat: Number(spot.latitude),
     lng: Number(spot.longitude),
-    population: population ?? FALLBACK_POPULATION,
-    populationEstimated: population == null,
+    population: row ? row[0] : FALLBACK_POPULATION,
+    households: row ? row[1] : null,
+    populationEstimated: !row,
+    populationSource: row ? table.source : null,
   };
 }
