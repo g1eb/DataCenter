@@ -74,8 +74,11 @@ export function createSoundscape(ctx) {
     setLoad(megawatts, atOnce = false) {
       const level = loadLevel(megawatts);
       life = 1 - level;
-      const natureGain = life ** 1.6;
-      const industryGain = megawatts > 0 ? 0.15 + level : 0;
+      // The place fades about as fast as it is built over. The hum starts as a
+      // murmur under it and only takes over once the big facilities arrive, so
+      // for most of a game the two are heard together.
+      const natureGain = life ** 1.1;
+      const industryGain = megawatts > 0 ? 0.06 + 0.55 * level ** 1.5 : 0;
       const signalGain = megawatts > 0 ? 0.55 + 0.45 * level : 0;
       const now = ctx.currentTime;
       if (atOnce) {

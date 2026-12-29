@@ -152,11 +152,12 @@ export function createNature(ctx, out, noise) {
     // `life` runs from 1, an untouched place, down to 0, where almost nothing sings.
     schedule(until, life = 1) {
       const now = ctx.currentTime;
-      const often = Math.max(0.04, life * life);
+      const often = Math.max(0.1, life ** 1.5);
       nextBird = Math.max(nextBird, now);
       while (nextBird < until) {
         songbird(ctx, out, nextBird);
-        nextBird += rand(0.5, 2.2) / often;
+        // Sparse enough to leave room for everything that takes turns.
+        nextBird += rand(1, 3) / often;
       }
       occasional.schedule(now, until, often, (sound, at) => sound(ctx, out, at, noise));
     },
