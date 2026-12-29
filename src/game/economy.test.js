@@ -43,6 +43,13 @@ test('placing charges the price, raises the next price and starts income', () =>
   assert.ok(s.residentsLeft > 0);
 });
 
+test('a facility beside homes drives out its full share of residents, a remote one a third', () => {
+  const near = reducer(start(), { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 100 });
+  const far = reducer(start(), { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: null });
+  assert.equal(near.exodusTarget, Math.round(place.population * TIER_BY_ID.edge.exodus));
+  assert.equal(far.exodusTarget, Math.round((place.population * TIER_BY_ID.edge.exodus) / 3));
+});
+
 test('cannot place what you cannot afford or have not unlocked', () => {
   const s = start();
   assert.equal(reducer(s, { type: 'place', tierId: 'giga', lng: 0, lat: 0, nature: 'open', distance: null }), s);

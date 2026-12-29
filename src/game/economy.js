@@ -4,6 +4,7 @@ export const START_MONEY = 12e6;
 export const FALLBACK_POPULATION = 25000;
 const COST_GROWTH = 1.15;        // each facility of a kind costs 15% more than the last
 const NEAR = 150;                // metres: as close to homes as the grid hookup gets cheaper
+const REMOTE_EXODUS = 1 / 3;     // share of a facility's exodus that still happens when it is far from homes
 const FAR = 1600;                // metres: beyond this, infrastructure eats most of the margin
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -91,7 +92,7 @@ export function reducer(state, action) {
         paid: cost,
         income: incomeFor(tier, population, action.distance),
         wildlife: Math.round(tier.wildlife * NATURE[nature].weight),
-        exodus: Math.round(population * tier.exodus * (0.2 + 0.8 * closeness)),
+        exodus: Math.round(population * tier.exodus * (REMOTE_EXODUS + (1 - REMOTE_EXODUS) * closeness)),
       };
       const counts = { ...state.counts, [tier.id]: owned + 1 };
       for (const c of replaced) counts[c.tierId] -= 1;
