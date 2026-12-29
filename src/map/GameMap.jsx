@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createInspector, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
+import { createInspector, drawOrder, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -155,6 +155,9 @@ export default function GameMap(props) {
         sizeElement(el, map, c);
         placed.set(c.id, marker);
       }
+      // Stack them back to front, whatever order they were built in, so a facility
+      // nearer the viewer always covers the one behind it.
+      drawOrder(centers).forEach((id, i) => { placed.get(id).getElement().style.zIndex = String(i + 1); });
       scheduleGhost();
     };
 

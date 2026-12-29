@@ -54,6 +54,14 @@ export function padsOverlap(a, radiusA, b, radiusB) {
   return Math.abs(right) / reach + Math.abs(up) / (reach * PAD_ASPECT) < 0.99;
 }
 
+// The order to draw facilities in so that nearer ones cover farther ones:
+// ids from the top of the screen (farthest) to the bottom (nearest).
+export function drawOrder(centers) {
+  if (!centers.length) return [];
+  const up = (c) => onScreen(centers[0], c)[1];
+  return [...centers].sort((a, b) => up(b) - up(a)).map((c) => c.id);
+}
+
 // How close, as a share of the new facility's radius, the cursor has to be to a
 // tidy spot beside a neighbour before the facility jumps to it.
 const SNAP_WITHIN = 0.45;

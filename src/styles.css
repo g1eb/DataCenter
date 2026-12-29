@@ -137,7 +137,7 @@ a:hover { color: var(--link-hover); }
 @keyframes dc-steam { 0% { opacity: 0; transform: translateY(0) scale(.5); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-18px) scale(1.7); } }
 
 /* The facility under the cursor floats above everything already built. */
-.dc-ghost { z-index: 5; }
+.dc-ghost { z-index: 100000; }
 .dc-ghost[data-state='hidden'] { display: none; }
 .dc-ghost .dc-art { opacity: .85; }
 .dc-ghost[data-state='ok'] .dc-ring polygon { fill: rgba(63, 157, 99, .4); stroke: var(--ok); }
