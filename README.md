@@ -25,7 +25,14 @@ npm test         # game-rule tests
 
 ## Deploying
 
-The site is published with GitHub Pages from the `gh-pages` branch:
+The site is built into the `gh-pages` branch and served to visitors by our own
+nginx server, which fetches the files from GitHub Pages and caches them:
+
+```
+visitor → nginx at data-center.build → g1eb.github.io/DataCenter/ (GitHub Pages)
+```
+
+To publish a new version:
 
 ```sh
 npm run deploy   # builds, then pushes dist/ to the gh-pages branch
@@ -33,53 +40,21 @@ npm run deploy   # builds, then pushes dist/ to the gh-pages branch
 
 The first run creates the `gh-pages` branch; there is nothing to set up by hand
 in git. Each run replaces the branch with the new build, so nothing on it should
-be edited directly. `public/CNAME` travels with every build and tells GitHub Pages
-the site lives at `data-center.build`, and `public/404.html` is the page shown for
-any address that does not exist.
+be edited directly. nginx keeps pages for up to ten minutes, so a new version can
+take that long to show.
 
-One-time setup on GitHub and at the domain registrar:
+Things to know about this arrangement:
 
-1. Repository **Settings → Pages**: source "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
-2. DNS for `data-center.build`: the `A` records GitHub lists for an apex domain,
-   and a `CNAME` record for `www` pointing at `g1eb.github.io`. The current addresses are in
-   [GitHub's custom domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
-3. Back in **Settings → Pages**, tick "Enforce HTTPS" once the certificate is issued.
-
-### Census population
-
-The resident and household counts come from the US Census Bureau's American
-Community Survey, bundled as `public/data/zcta.json` so the game never calls the
-Census while you play. To build or refresh that file:
-
-1. [Request a free Census API key](https://api.census.gov/data/key_signup.html).
-2. `cp .env.example .env.local` and paste the key in.
-3. `npm run fetch:census` (or `npm run fetch:census -- 2024` for another survey year).
-4. Commit `public/data/zcta.json`.
-
-The key is only used by that script; it is not part of the built game. Zip codes
-that are only PO boxes or a single building have no Census area, and until the
-file exists no zip code has one: the game then runs on a placeholder of 25,000
-residents and labels it as such.
-
-## How it works
-
-- **Map**: MapLibre GL with OpenFreeMap tiles and the style in `public/styles/pastel-tycoon.json`.
-- **Where you can build** (`src/map/classify.js`): the game reads the land under the
-  cursor from the tiles already on screen. Buildings and residential, commercial or
-  industrial land are off limits; wetland, forest, parks, reserves, sand and open
-  ground are fair game.
-- **Money** (`src/game/economy.js`): each facility pays every second. Income scales
-  up with the zip code's population and with how close the site is to homes.
-  Each purchase of a tier raises its price by 15%; bigger tiers unlock as your
-  budget grows.
-- **Consequences** (`src/game/tiers.js`): wildlife, water, power and residents
-  leaving. See [Where the numbers come from](#where-the-numbers-come-from).
-- **Sound** (`src/audio/`): everything is generated in the browser with the Web
-  Audio API; there are no audio files. Wind, surf, songbirds and gulls play until
-  you build. Each megawatt adds transformer hum and fan roar and takes birdsong
-  away, with equipment alarms beeping more often. Placing a facility plays a
-  whoosh, a thud and reversing trucks, then the neighbors' cars driving off.
-- **Sprites** (`src/map/sprites.js`): flat pastel isometric SVG, generated in code.
+- **No custom domain on GitHub.** The repository's Settings → Pages must have the
+  custom domain field empty, and there must be no `CNAME` file in the build.
+  With either one set, GitHub redirects `g1eb.github.io/DataCenter/` to
+  `data-center.build`, which is nginx, which asks GitHub again: an endless loop.
+- **The repository name is part of the address** nginx fetches from. Renaming the
+  repository means changing `/DataCenter/` in the nginx configuration too.
+- **Error pages.** `public/404.html` is served by GitHub Pages for addresses that
+  do not exist. `scripts/server/errors/429.html` (too many requests) and `50x.html`
+  (GitHub unreachable) are served by nginx itself and are copied to the server by
+  hand, to `/var/www/data-center-errors/`.
 
 ## Where the numbers come from
 
