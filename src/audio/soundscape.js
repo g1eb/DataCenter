@@ -1,6 +1,7 @@
 import { noiseBuffers } from './noise.js';
 import { createNature } from './nature.js';
 import { createIndustry } from './industry.js';
+import { playConstruction } from './construction.js';
 
 const FULL_LOAD = 3000;     // megawatts at which nature is all but gone
 const FADE = 1.2;           // seconds a change in the mix takes to settle
@@ -31,6 +32,10 @@ export function createSoundscape(ctx) {
   industryBus.connect(master);
   createIndustry(ctx, industryBus, noise);
 
+  const effects = ctx.createGain();
+  effects.gain.value = 0.8;
+  effects.connect(master);
+
   let life = 1;       // how much of the place is still there, 1 down to 0
 
   return {
@@ -38,6 +43,11 @@ export function createSoundscape(ctx) {
     // second with a time a few seconds ahead of ctx.currentTime.
     schedule(until) {
       nature.schedule(until, life);
+    },
+
+    // A facility was placed. `size` is its rank, 0 (smallest) to 4.
+    build(size, at) {
+      playConstruction(ctx, effects, noise, size, at);
     },
 
     // Set the mix for the megawatts built so far: more hum, less of everything else.

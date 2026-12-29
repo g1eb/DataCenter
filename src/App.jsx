@@ -6,7 +6,7 @@ import BuildBar from './components/BuildBar.jsx';
 import ImpactPanel from './components/ImpactPanel.jsx';
 import EndDialog from './components/EndDialog.jsx';
 import { reducer, initialState, costOf, incomeFor, incomePerSecond } from './game/economy.js';
-import { TIER_BY_ID } from './game/tiers.js';
+import { TIERS, TIER_BY_ID } from './game/tiers.js';
 import { money, count } from './game/format.js';
 import { useSoundscape } from './audio/useSoundscape.js';
 
@@ -19,7 +19,8 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [about, setAbout] = useState(false);
   const playing = state.phase === 'playing';
-  useSoundscape({ megawatts: state.mw });
+  const newest = state.centers.at(-1);
+  useSoundscape({ megawatts: state.mw, built: newest && { id: newest.id, size: TIERS.indexOf(TIER_BY_ID[newest.tierId]) } });
 
   // One game tick a second.
   useEffect(() => {
