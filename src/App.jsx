@@ -8,6 +8,7 @@ import EndDialog from './components/EndDialog.jsx';
 import { reducer, initialState, costOf, incomeFor, incomePerSecond } from './game/economy.js';
 import { TIER_BY_ID } from './game/tiers.js';
 import { money, count } from './game/format.js';
+import { useSoundscape } from './audio/useSoundscape.js';
 
 const zipFromUrl = () => {
   const zip = new URLSearchParams(window.location.search).get('zip') || '';
@@ -18,6 +19,7 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [about, setAbout] = useState(false);
   const playing = state.phase === 'playing';
+  useSoundscape();
 
   // One game tick a second.
   useEffect(() => {
