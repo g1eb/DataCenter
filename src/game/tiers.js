@@ -3,13 +3,12 @@
 //   acres       habitat counted as paved
 //   wildlife    animals displaced on average ground; scaled by the kind of land
 //   exodus      share of the zip code's residents who eventually leave
-//   reach       radius of the greyed-out "people are leaving" zone, in metres
 export const TIERS = [
-  { id: 'edge',  name: 'Edge Node',         mw: 1,    cost: 10e6,  income: 0.25e6, radius: 60,  acres: 1,    wildlife: 6,    exodus: 0.002, reach: 220 },
-  { id: 'colo',  name: 'Colo Hall',         mw: 10,   cost: 120e6, income: 2e6,    radius: 100, acres: 8,    wildlife: 30,   exodus: 0.008, reach: 350 },
-  { id: 'hyper', name: 'Hyperscale Campus', mw: 100,  cost: 1.5e9, income: 18e6,   radius: 170, acres: 60,   wildlife: 160,  exodus: 0.03,  reach: 600 },
-  { id: 'ultra', name: 'Ultra Campus',      mw: 500,  cost: 18e9,  income: 150e6,  radius: 280, acres: 300,  wildlife: 700,  exodus: 0.09,  reach: 1000 },
-  { id: 'giga',  name: 'Giga Site',         mw: 1500, cost: 200e9, income: 1.2e9,  radius: 440, acres: 1000, wildlife: 2500, exodus: 0.2,   reach: 1600 },
+  { id: 'edge',  name: 'Edge Node',         mw: 1,    cost: 10e6,  income: 0.25e6, radius: 60,  acres: 1,    wildlife: 6,    exodus: 0.002 },
+  { id: 'colo',  name: 'Colo Hall',         mw: 10,   cost: 120e6, income: 2e6,    radius: 100, acres: 8,    wildlife: 30,   exodus: 0.008 },
+  { id: 'hyper', name: 'Hyperscale Campus', mw: 100,  cost: 1.5e9, income: 18e6,   radius: 170, acres: 60,   wildlife: 160,  exodus: 0.03 },
+  { id: 'ultra', name: 'Ultra Campus',      mw: 500,  cost: 18e9,  income: 150e6,  radius: 280, acres: 300,  wildlife: 700,  exodus: 0.09 },
+  { id: 'giga',  name: 'Giga Site',         mw: 1500, cost: 200e9, income: 1.2e9,  radius: 440, acres: 1000, wildlife: 2500, exodus: 0.2 },
 ];
 
 export const TIER_BY_ID = Object.fromEntries(TIERS.map((t) => [t.id, t]));

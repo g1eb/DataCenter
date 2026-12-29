@@ -38,17 +38,6 @@ export function metresPerPixel(zoom, lat) {
   return (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
 }
 
-// A closed ring of [lng, lat] around a point, for GeoJSON.
-export function circle(lngLat, radius, steps = 48) {
-  const ring = [];
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * 2 * Math.PI;
-    const p = offset(lngLat, Math.cos(a) * radius, Math.sin(a) * radius);
-    ring.push([p.lng, p.lat]);
-  }
-  return ring;
-}
-
 export function createInspector(map) {
   const present = (ids) => ids.filter((id) => map.getLayer(id));
   const populated = present(POPULATED);

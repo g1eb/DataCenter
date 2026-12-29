@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createInspector, circle, metresPerPixel } from './classify.js';
+import { createInspector, metresPerPixel } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -132,25 +132,12 @@ export default function GameMap(props) {
         sizeElement(el, map, c.lat);
         placed.set(c.id, marker);
       }
-      map.getSource('impact')?.setData({
-        type: 'FeatureCollection',
-        features: centers.map((c) => ({
-          type: 'Feature',
-          properties: {},
-          geometry: { type: 'Polygon', coordinates: [circle(c, TIER_BY_ID[c.tierId].reach)] },
-        })),
-      });
       scheduleGhost();
     };
 
     map.on('style.load', () => {
       inspect = createInspector(map);
-      // The greyed-out zone around each facility, under the labels.
-      map.addSource('impact', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      const before = map.getLayer('waterway-name') ? 'waterway-name' : undefined;
-      map.addLayer({ id: 'impact-zone', type: 'fill', source: 'impact', paint: { 'fill-color': '#7d766c', 'fill-opacity': 0.28 } }, before);
-      map.addLayer({ id: 'impact-edge', type: 'line', source: 'impact', paint: { 'line-color': '#6b5646', 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': 0.6 } }, before);
-      syncCenters(live.current.centers);
+      scheduleGhost();
     });
 
     map.on('mousemove', (e) => { pointer = e.point; scheduleGhost(); });
@@ -185,8 +172,7 @@ export default function GameMap(props) {
   }, [place?.zip]);
 
   useEffect(() => {
-    const a = api.current;
-    if (a?.map.getSource('impact')) a.syncCenters(centers);
+    api.current?.syncCenters(centers);
   }, [centers]);
 
   // Re-evaluate the ghost when what it depends on changes without the mouse moving.
