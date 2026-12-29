@@ -7,6 +7,34 @@ const READING = [
   { title: 'A taxonomy of American data center opposition: the neighbors', source: 'Data Center Dynamics', url: 'https://datacenterdynamics.com/en/analysis/a-taxonomy-of-american-data-center-opposition-the-neighbors' },
 ];
 
+// Where each figure in the consequences panel comes from.
+const SOURCES = [
+  {
+    what: 'Residents and homes',
+    how: 'The estimate for the zip code area you entered: total population and total households.',
+    source: 'US Census Bureau, American Community Survey 5-year estimates',
+    url: 'https://www.census.gov/data/developers/data-sets/acs-5year.html',
+  },
+  {
+    what: 'Water for cooling',
+    how: 'About 11,400 gallons a day for every megawatt: the average US data center used 1.8 litres of water per kilowatt-hour. Evaporative cooling can use several times that, and closed-loop liquid cooling far less.',
+    source: 'Lawrence Berkeley National Laboratory, 2016, as reported by Data Center Dynamics',
+    url: 'https://www.datacenterdynamics.com/en/opinions-data-center-dcd-industry-views-comment/an-industry-in-transition-1-data-center-water-use/',
+  },
+  {
+    what: 'Water a home uses',
+    how: '300 gallons a day. The average American family uses a little more than that.',
+    source: 'US Environmental Protection Agency, WaterSense',
+    url: 'https://www.epa.gov/watersense/how-we-use-water',
+  },
+  {
+    what: 'Power a home uses',
+    how: 'One megawatt drawn all year is what about 812 homes buy: the average residential customer bought 10,791 kWh in 2022. This assumes a facility runs at full power around the clock.',
+    source: 'US Energy Information Administration',
+    url: 'https://www.eia.gov/tools/faqs/faq.php?id=97&t=3',
+  },
+];
+
 export default function AboutDialog({ onClose }) {
   return (
     <div className="overlay" onClick={onClose}>
@@ -32,10 +60,24 @@ export default function AboutDialog({ onClose }) {
             </li>
           ))}
         </ul>
+        <h3>Where the numbers come from</h3>
+        <ul className="reading">
+          {SOURCES.map((s) => (
+            <li key={s.what}>
+              <strong>{s.what}</strong>
+              <span className="how">{s.how}</span>
+              <a href={s.url} target="_blank" rel="noreferrer">{s.source}</a>
+            </li>
+          ))}
+        </ul>
+        <p>
+          These are national averages applied to every facility, so a real one could use much more or much
+          less. <strong>Wildlife displaced and neighbors gone are not measurements at all:</strong> they are
+          made up for the game, scaled by the size of the facility, the kind of land and how close it is
+          to homes.
+        </p>
         <p className="fine">
-          Land use comes from OpenStreetMap through OpenFreeMap and OpenMapTiles. Population is the US Census
-          Bureau's American Community Survey estimate for the zip code. Water, power, wildlife and resident
-          figures are rough illustrations scaled from public ballparks, not measurements of any facility.
+          The map and the land it shows come from OpenStreetMap, through OpenFreeMap and OpenMapTiles.
           No cookies, accounts or analytics.
         </p>
         <button className="btn-primary" onClick={onClose}>Back to the boardroom</button>
