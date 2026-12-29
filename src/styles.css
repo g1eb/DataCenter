@@ -136,6 +136,9 @@ a:hover { color: var(--link-hover); }
 
 .dc-led { animation: dc-blink 1.4s steps(2, jump-none) infinite; }
 @keyframes dc-blink { from { opacity: 1; } to { opacity: .15; } }
+.dc-led-fast { animation-duration: .5s; }
+.dc-led-slow { animation: dc-beacon 2.4s ease-in-out infinite; }
+@keyframes dc-beacon { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
 .dc-steam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dc-steam 3s ease-out infinite; }
 @keyframes dc-steam { 0% { opacity: 0; transform: translateY(0) scale(.5); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-18px) scale(1.7); } }
 

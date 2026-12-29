@@ -17,6 +17,12 @@ const YARD = { top: '#F7DDA4', left: '#E3BE7A', right: '#D1A962' };
 const TOWER = { top: '#FBFAF6', left: '#DAD6CC', right: '#C6C1B5' };
 const STACK = { top: '#E9B3A4', left: '#D69584', right: '#C2806F' };
 
+const GREEN = '#5FDC93';
+const RED = '#FF8A75';
+const AMBER = '#FFC857';
+const BLUE = '#7FC8FF';
+const RACK = [GREEN, GREEN, AMBER, GREEN, BLUE, GREEN, RED];     // mostly healthy
+
 function scene() {
   const items = [];
   const all = [];
@@ -31,9 +37,12 @@ function scene() {
     return { svg: polygon(left, c.left) + polygon(right, c.right) + polygon(top, c.top), pts: [...top, ...left, ...right] };
   }
 
-  const led = (x, y, z, color = '#5FDC93') => {
+  // A status light. `pace` is how it blinks: '' steadily on and off, 'fast' for
+  // the flicker of busy hardware, 'slow' for a beacon that swells and fades.
+  const led = (x, y, z, color = GREEN, pace = '', r = 1.5) => {
     const [cx, cy] = pt(x, y, z);
-    return `<circle class="dc-led" style="animation-delay:${-(n++ * 0.37) % 1.4}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="1.5" fill="${color}"/>`;
+    const cls = pace ? `dc-led dc-led-${pace}` : 'dc-led';
+    return `<circle class="${cls}" style="animation-delay:${(-(n++ * 0.37) % 2.4).toFixed(2)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}"/>`;
   };
 
   const steam = (x, y, z) => {
@@ -49,25 +58,35 @@ function scene() {
       let roof = '';
       const units = Math.max(1, Math.floor(w / 14));
       for (let i = 0; i < units; i++) roof += box(x + 4 + i * ((w - 8) / units), y + d * 0.25, Math.min(7, w / units - 3), d * 0.5, 3, UNIT, h).svg;
-      const lights = led(x + w, y + d * 0.3, h * 0.55) + led(x + w, y + d * 0.7, h * 0.55, '#FF8A75');
+      // The end wall: a panel of four status lights.
+      let lights = led(x + w, y + d * 0.3, h * 0.6) + led(x + w, y + d * 0.7, h * 0.6, RED)
+        + led(x + w, y + d * 0.3, h * 0.3, AMBER, 'fast', 1.2) + led(x + w, y + d * 0.7, h * 0.3, GREEN, 'fast', 1.2);
+      // The long wall: a row of rack lights flickering under the window band.
+      const racks = Math.max(3, Math.floor(w / 8));
+      for (let i = 0; i < racks; i++) lights += led(x + ((i + 0.5) * w) / racks, y + d, h * 0.24, RACK[(i + Math.round(x + y)) % RACK.length], i % 3 === 1 ? 'fast' : '', 1.1);
       add(x + y + w + d, body.svg + band + roof + lights, [...body.pts, pt(x, y, h + 3)]);
     },
     // Substation or generator yard.
     yard(x, y, w, d, h = 8) {
       const b = box(x, y, w, d, h, YARD);
-      add(x + y + w + d, b.svg + led(x + w, y + d / 2, h * 0.6, '#FF8A75'), b.pts);
+      const lights = led(x + w, y + d / 2, h * 0.6, RED) + led(x + w * 0.25, y + d, h * 0.55, AMBER, 'fast', 1.2) + led(x + w * 0.75, y + d, h * 0.55, AMBER, '', 1.2);
+      add(x + y + w + d, b.svg + lights, b.pts);
     },
     // Cooling tower with drifting steam.
     tower(x, y, s, h = 22) {
       const b = box(x, y, s, s, h, TOWER);
-      add(x + y + 2 * s, b.svg + steam(x + s / 2, y + s / 2, h + 3), [...b.pts, pt(x + s / 2, y + s / 2, h + 22)]);
+      // A red beacon on the rim, so aircraft can see it.
+      const beacon = led(x + s, y + s, h, RED, 'slow', 1.8);
+      add(x + y + 2 * s, b.svg + beacon + steam(x + s / 2, y + s / 2, h + 3), [...b.pts, pt(x + s / 2, y + s / 2, h + 22)]);
     },
     // Gas plant: a block with two stacks.
     plant(x, y, w, d, h = 14) {
       const b = box(x, y, w, d, h, HALL);
       const s1 = box(x + w * 0.2, y + d * 0.3, 5, 5, 20, STACK, h);
       const s2 = box(x + w * 0.6, y + d * 0.3, 5, 5, 20, STACK, h);
-      add(x + y + w + d, b.svg + s1.svg + s2.svg + steam(x + w * 0.2 + 2.5, y + d * 0.3 + 2.5, h + 23) + steam(x + w * 0.6 + 2.5, y + d * 0.3 + 2.5, h + 23), [...b.pts, ...s1.pts, ...s2.pts, pt(x + w * 0.2, y + d * 0.3, h + 42)]);
+      const beacons = led(x + w * 0.2 + 5, y + d * 0.3 + 5, h + 20, RED, 'slow', 1.8) + led(x + w * 0.6 + 5, y + d * 0.3 + 5, h + 20, RED, 'slow', 1.8)
+        + led(x + w, y + d * 0.5, h * 0.5, AMBER, 'fast', 1.2) + led(x + w * 0.3, y + d, h * 0.4, GREEN, '', 1.2) + led(x + w * 0.7, y + d, h * 0.4, AMBER, 'fast', 1.2);
+      add(x + y + w + d, b.svg + s1.svg + s2.svg + beacons + steam(x + w * 0.2 + 2.5, y + d * 0.3 + 2.5, h + 23) + steam(x + w * 0.6 + 2.5, y + d * 0.3 + 2.5, h + 23), [...b.pts, ...s1.pts, ...s2.pts, pt(x + w * 0.2, y + d * 0.3, h + 42)]);
     },
     render() {
       const pad = [pt(0, 0), pt(PAD, 0), pt(PAD, PAD), pt(0, PAD)];
