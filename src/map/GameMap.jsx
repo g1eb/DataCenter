@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createInspector, metresPerPixel, VIEW } from './classify.js';
+import { createInspector, fromScreen, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -29,10 +29,19 @@ function spriteElement(tierId, className) {
   return el;
 }
 
-function sizeElement(el, map, lat) {
+// How many pixels a metre across the screen takes up at this spot. The tilted
+// map is drawn in perspective, so this is larger near the bottom of the view
+// than near the top, and the facilities have to shrink and grow with it.
+function pixelsPerMetre(map, lngLat) {
+  const a = map.project(lngLat);
+  const b = map.project(fromScreen(lngLat, 100, 0));
+  return Math.hypot(b.x - a.x, b.y - a.y) / 100;
+}
+
+function sizeElement(el, map, lngLat) {
   const tier = TIER_BY_ID[el.dataset.tier];
   const art = sprite(tier.id);
-  const radiusPx = tier.radius / metresPerPixel(map.getZoom(), lat);
+  const radiusPx = tier.radius * pixelsPerMetre(map, lngLat);
   const scale = (2 * radiusPx) / PAD_WIDTH;
   const artEl = el.querySelector('.dc-art');
   artEl.style.width = `${art.w * scale}px`;
@@ -89,8 +98,8 @@ export default function GameMap(props) {
     let frame = 0;
 
     const resizeAll = () => {
-      for (const marker of placed.values()) sizeElement(marker.getElement(), map, marker.getLngLat().lat);
-      if (ghost) sizeElement(ghost.getElement(), map, ghost.getLngLat().lat);
+      for (const marker of placed.values()) sizeElement(marker.getElement(), map, marker.getLngLat());
+      if (ghost) sizeElement(ghost.getElement(), map, ghost.getLngLat());
     };
 
     const hideGhost = () => { if (ghost) ghost.getElement().dataset.state = 'hidden'; };
@@ -110,7 +119,7 @@ export default function GameMap(props) {
       }
       ghost.setLngLat(lngLat);
       const el = ghost.getElement();
-      sizeElement(el, map, lngLat.lat);
+      sizeElement(el, map, lngLat);
       const info = inspect(lngLat, tier, centers, TIER_BY_ID);
       const refund = info.ok ? refundFor(centers, info.replaces) : 0;
       if (!info.ok) {
@@ -142,7 +151,7 @@ export default function GameMap(props) {
         float.addEventListener('animationend', () => float.remove());
         el.appendChild(float);
         const marker = new maplibregl.Marker({ element: el }).setLngLat([c.lng, c.lat]).addTo(map);
-        sizeElement(el, map, c.lat);
+        sizeElement(el, map, c);
         placed.set(c.id, marker);
       }
       scheduleGhost();

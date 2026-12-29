@@ -39,10 +39,6 @@ export function metresBetween(a, b) {
   return Math.hypot(dx, dy);
 }
 
-export function metresPerPixel(zoom, lat) {
-  return (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
-}
-
 // The map is always shown from this one angle, and the facilities are drawn to
 // match it, so "left of" and "in front of" mean the same thing everywhere.
 export const VIEW = { bearing: -20, pitch: 35 };
