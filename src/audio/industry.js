@@ -39,6 +39,34 @@ function overdrive(ctx, amount) {
   return shaper;
 }
 
+// One beep from a piece of equipment somewhere on the site.
+function beep(ctx, out, at, hz, length, pan, type = 'square') {
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.value = hz;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0, at);
+  env.gain.linearRampToValueAtTime(0.03, at + 0.008);
+  env.gain.setValueAtTime(0.03, at + length - 0.015);
+  env.gain.linearRampToValueAtTime(0, at + length);
+  const place = ctx.createStereoPanner();
+  place.pan.value = pan;
+  osc.connect(env).connect(place).connect(out);
+  osc.start(at);
+  osc.stop(at + length + 0.02);
+}
+
+const ALARMS = [
+  // A power supply complaining: three quick high beeps.
+  (ctx, out, at, pan) => { for (let i = 0; i < 3; i++) beep(ctx, out, at + i * 0.16, 2400, 0.08, pan); },
+  // A door or panel alarm: two tones, back and forth.
+  (ctx, out, at, pan) => { for (let i = 0; i < 4; i++) beep(ctx, out, at + i * 0.3, i % 2 ? 1500 : 1850, 0.24, pan, 'triangle'); },
+  // A single chirp, the kind nobody can ever find.
+  (ctx, out, at, pan) => beep(ctx, out, at, 3100, 0.06, pan),
+  // A long steady fault tone.
+  (ctx, out, at, pan) => beep(ctx, out, at, 980, 0.9, pan),
+];
+
 export function createIndustry(ctx, out, noise) {
   // Transformer hum: the 60 Hz mains and its harmonics, overdriven so it growls.
   // Small speakers cannot play 60 Hz at all, so the harmonics carry it.
@@ -91,4 +119,18 @@ export function createIndustry(ctx, out, noise) {
   // Fan whine: two close pitches that beat slowly against each other.
   tone(ctx, out, 'sine', 1470, 0.014);
   tone(ctx, out, 'sine', 1477, 0.014);
+
+  let nextAlarm = ctx.currentTime + rand(1, 3);
+  return {
+    // Queue the equipment alarms due before `until`. `level` is the soundscape's
+    // load, 0 to 1: the more that is built, the more often something is beeping.
+    schedule(until, level) {
+      nextAlarm = Math.max(nextAlarm, ctx.currentTime);
+      if (level <= 0) { nextAlarm = until + rand(0.5, 2); return; }
+      while (nextAlarm < until) {
+        pick(ALARMS)(ctx, out, nextAlarm, rand(-0.7, 0.7));
+        nextAlarm += rand(2.5, 8) / (0.35 + level * 2.2);
+      }
+    },
+  };
 }

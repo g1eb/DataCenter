@@ -31,7 +31,7 @@ export function createSoundscape(ctx) {
   const industryBus = ctx.createGain();
   industryBus.gain.value = 0;
   industryBus.connect(master);
-  createIndustry(ctx, industryBus, noise);
+  const industry = createIndustry(ctx, industryBus, noise);
 
   const effects = ctx.createGain();
   effects.gain.value = 0.8;
@@ -40,10 +40,11 @@ export function createSoundscape(ctx) {
   let life = 1;       // how much of the place is still there, 1 down to 0
 
   return {
-    // Queue the calls and one-off sounds due before `until`. Call it about once a
+    // Queue the bird calls and alarms due before `until`. Call it about once a
     // second with a time a few seconds ahead of ctx.currentTime.
     schedule(until) {
       nature.schedule(until, life);
+      industry.schedule(until, 1 - life);
     },
 
     setMuted(muted) {
