@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onScreen, fromScreen, offset, padsOverlap, snapToNeighbours, drawOrder, createHomeIndex, PAD_ASPECT } from './classify.js';
+import { onScreen, fromScreen, offset, padsOverlap, snapToNeighbours, drawOrder, facilityAt, createHomeIndex, PAD_ASPECT } from './classify.js';
 
 const here = { lng: -118.45, lat: 33.97 };
 const close = (a, b, tolerance = 0.01) => assert.ok(Math.abs(a - b) < tolerance, `${a} is not ${b}`);
@@ -100,4 +100,20 @@ test('a site is worth the same once more of the map has loaded around it', () =>
   assert.equal(homes.nearest(here, 1600), before);
   homes.clear();
   assert.equal(homes.size, 0);
+});
+
+test('a point on the map finds the facility whose pad it is on', () => {
+  const tiers = { small: { radius: 60 } };
+  const a = { id: 1, tierId: 'small', lng: -118.45, lat: 33.98 };
+  const b = { id: 2, tierId: 'small', ...fromScreen(a, 60, -60 * PAD_ASPECT) };   // shares a's lower right edge
+  const centers = [a, b];
+  assert.equal(facilityAt(a, centers, tiers), a);
+  assert.equal(facilityAt(fromScreen(a, 50, 0), centers, tiers), a, 'just inside the right corner');
+  assert.equal(facilityAt(fromScreen(a, -50, 20), centers, tiers), null, 'inside the bounding box, outside the diamond');
+  assert.equal(facilityAt(fromScreen(a, 0, 60), centers, tiers), null, 'above the top corner');
+  assert.equal(facilityAt(fromScreen(b, 0, -20), centers, tiers), b);
+  // Pads cannot be built over one another, but if two ever did overlap:
+  const front = { id: 3, tierId: 'small', ...fromScreen(a, 0, -20) };
+  assert.equal(facilityAt(fromScreen(a, 0, -10), [a, front], tiers), front, 'the one nearer the viewer');
+  assert.equal(facilityAt(fromScreen(a, 0, -10), [front, a], tiers), front, 'whatever order they are in');
 });

@@ -54,6 +54,21 @@ export function padsOverlap(a, radiusA, b, radiusB) {
   return Math.abs(right) / reach + Math.abs(up) / (reach * PAD_ASPECT) < 0.99;
 }
 
+// The facility whose pad is under a point on the map, or null. Where pads meet,
+// the one nearest the viewer wins, as it is the one drawn on top.
+export function facilityAt(lngLat, centers, tierById) {
+  let found = null;
+  let lowest = Infinity;
+  for (const c of centers) {
+    const [right, up] = onScreen(c, lngLat);
+    const radius = tierById[c.tierId].radius;
+    if (Math.abs(right) / radius + Math.abs(up) / (radius * PAD_ASPECT) > 1) continue;
+    const height = onScreen(lngLat, c)[1];      // how far up the screen its centre is
+    if (height < lowest) { lowest = height; found = c; }
+  }
+  return found;
+}
+
 // The order to draw facilities in so that nearer ones cover farther ones:
 // ids from the top of the screen (farthest) to the bottom (nearest).
 export function drawOrder(centers) {
