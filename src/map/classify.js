@@ -19,6 +19,11 @@ const NATURE_ORDER = ['wetland', 'forest', 'reserve', 'park', 'sand', 'grass'];
 const RINGS = [150, 300, 600, 1000, 1600];   // metres searched for the nearest homes
 const DIRECTIONS = 12;
 
+// Two facilities collide when their centres are closer than this share of their
+// combined radii. Below 1 because the drawn pads are diamonds inside the round
+// footprint, so pads can sit edge to edge.
+const SPACING = 0.72;
+
 const M_PER_DEG = 111320;
 
 export function offset(lngLat, east, north) {
@@ -72,7 +77,7 @@ export function createInspector(map) {
   // -> { ok, reason?, nature?, distance? }   distance: metres to the nearest homes, or null
   return function inspect(lngLat, tier, centers, tierById) {
     for (const c of centers) {
-      if (metresBetween(lngLat, c) < (tier.radius + tierById[c.tierId].radius) * 0.9) return { ok: false, reason: 'overlap' };
+      if (metresBetween(lngLat, c) < (tier.radius + tierById[c.tierId].radius) * SPACING) return { ok: false, reason: 'overlap' };
     }
     const samples = [lngLat];
     for (let i = 0; i < 8; i++) {
