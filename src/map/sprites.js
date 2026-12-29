@@ -28,6 +28,15 @@ const GREY_CAB = { top: '#C6CBD1', left: '#A9B0B8', right: '#989FA7' };
 const CRANE = { top: '#FFDD6B', left: '#F7C331', right: '#E2AC1C', brace: '#B98A12', weight: { top: '#B8BEC4', left: '#9AA2AA', right: '#868E97' } };
 const CRATE = { top: '#E9D3B0', left: '#CDB28A', right: '#B89B72' };
 
+// Parked cars: the paint, and the same glass for all of them.
+const CARS = ['#F2C84B', '#E2705F', '#646B74', '#79AEE0', '#F5F4F0', '#7CC6A0'];
+const GLASS = { top: '#E3EEF4', left: '#BCD0DB', right: '#A8BFCC' };
+// A colour for a box's three faces from one paint colour: the top as given, the sides in shade.
+const shaded = (hex) => {
+  const dim = (by) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * by).toString(16).padStart(2, '0')).join('')}`;
+  return { top: hex, left: dim(0.86), right: dim(0.76) };
+};
+
 const GREEN = '#5FDC93';
 const RED = '#FF8A75';
 const AMBER = '#FFC857';
@@ -89,6 +98,7 @@ function scene() {
   // the viewer. The light is drawn at the start; the stylesheet slides it by
   // (--dx, --dy), which is the length of the strip less the light's own length.
   let scanners = 0;
+  let cars = 0;         // parked so far, so that each takes the next colour
   const scanner = (x1, x2, y, z, width) => {
     const color = scanners % 2 ? SCAN_BLUE : SCAN_RED;
     const glow = Math.min(7, (x2 - x1) * 0.3);          // length of the lit part
@@ -328,7 +338,8 @@ function scene() {
     },
     // A row of parking bays: a back line from (x, y) running `length` along the
     // x or y axis, with a divider every `bay` units reaching `depth` out from it.
-    parking(x, y, length, depth, along = 'x', bay = 5) {
+    // `parked` lists the bays with a car in them, counting from 0 at (x, y).
+    parking(x, y, length, depth, along = 'x', bay = 5, parked = []) {
       const solid = `stroke="${LINE}" stroke-width="0.8" stroke-linecap="round"`;
       const count = Math.round(length / bay);
       if (along === 'x') {
@@ -337,6 +348,20 @@ function scene() {
       } else {
         paint.push(stripe(x, y, x, y + length, solid));
         for (let i = 0; i <= count; i++) paint.push(stripe(x, y + (i * length) / count, x + depth, y + (i * length) / count, solid));
+      }
+      // The cars: a body and a smaller cabin on top, nose in, each a different colour.
+      const each = length / count;
+      const wide = each * 0.62, long = depth - 2.4;
+      for (const i of parked) {
+        const paintwork = shaded(CARS[(cars++) % CARS.length]);
+        const centre = (i + 0.5) * each;
+        // The car's footprint: its width runs along the row, its length into the bay.
+        const [cx, cy, cw, cd] = along === 'x' ? [x + centre - wide / 2, y + 1, wide, long] : [x + 1, y + centre - wide / 2, long, wide];
+        const body = box(cx, cy, cw, cd, 1.5, paintwork, 0, pt);
+        const cabin = along === 'x'
+          ? box(cx + cw * 0.12, cy + cd * 0.22, cw * 0.76, cd * 0.5, 1.1, GLASS, 1.5, pt)
+          : box(cx + cw * 0.22, cy + cd * 0.12, cw * 0.5, cd * 0.76, 1.1, GLASS, 1.5, pt);
+        items.push({ depth: cx + cy + cw + cd, svg: body.svg + cabin.svg });
       }
     },
     render() {
@@ -359,8 +384,8 @@ function scene() {
 const LAYOUTS = {
   edge(s) {
     s.ringRoad();
-    s.parking(27, 73, 46, 9);              // in front of the hall
-    s.parking(79, 29, 38, 7, 'y');         // down its side
+    s.parking(27, 73, 46, 9, 'x', 5, [1, 4, 5, 7]);       // in front of the hall
+    s.parking(79, 29, 38, 7, 'y', 5, [2, 5]);             // down its side
     s.truck('left');
     s.truck('right', -1, { grey: true });
     s.hall(24, 26, 52, 44, 18);
@@ -368,8 +393,8 @@ const LAYOUTS = {
   },
   colo(s) {
     s.ringRoad();
-    s.parking(18, 63, 45, 9);              // in front of the hall, beside the generator yard
-    s.parking(18, 76, 45, 9);
+    s.parking(18, 63, 45, 9, 'x', 5, [0, 3, 6]);          // in front of the hall, beside the generator yard
+    s.parking(18, 76, 45, 9, 'x', 5, [1, 2, 5, 7]);
     s.truck('left');
     s.truck('right', -1);
     s.truck('left', -1, { grey: true });
