@@ -3,6 +3,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
+import { proximityFactor } from '../game/economy.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
 import { createHomeIndex, createInspector, drawOrder, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
 
@@ -18,6 +19,22 @@ const REFUSALS = {
 
 // What tearing down the facilities with these ids pays back.
 const refundFor = (centers, ids) => centers.reduce((sum, c) => (ids.includes(c.id) ? sum + c.paid : sum), 0);
+
+// Fills the tooltip under the cursor: an optional income figure, then one or two lines of text.
+function label(el, rate, ...lines) {
+  el.replaceChildren();
+  if (rate) {
+    const big = document.createElement('strong');
+    big.className = 'dc-label-rate';
+    big.textContent = rate;
+    el.appendChild(big);
+  }
+  for (const line of lines.filter(Boolean)) {
+    const row = document.createElement('span');
+    row.textContent = line;
+    el.appendChild(row);
+  }
+}
 
 // A marker element: a zero-size anchor holding the footprint outline and the artwork,
 // both positioned around the anchor so the pad's centre sits on the map point.
@@ -54,6 +71,9 @@ function sizeElement(el, map, lngLat) {
   ring.style.height = `${2 * radiusPx * PAD_ASPECT}px`;
   ring.style.left = `${-radiusPx}px`;
   ring.style.top = `${-radiusPx * PAD_ASPECT}px`;
+  // The tooltip hangs just below the pad's front corner, clear of the facility itself.
+  const tip = el.querySelector('.dc-label');
+  if (tip) tip.style.top = `${radiusPx * PAD_ASPECT + 10}px`;
 }
 
 // Props:
@@ -130,16 +150,18 @@ export default function GameMap(props) {
       const refund = info.ok ? refundFor(centers, info.replaces) : 0;
       if (!info.ok) {
         el.dataset.state = 'bad';
-        ghostLabel.textContent = REFUSALS[info.reason];
+        label(ghostLabel, null, REFUSALS[info.reason]);
       } else if (budget + refund < cost) {
         el.dataset.state = 'poor';
-        ghostLabel.textContent = `Need ${money(cost - refund)}`;
-      } else if (info.replaces.length) {
-        el.dataset.state = 'ok';
-        ghostLabel.textContent = `Replaces ${info.replaces.length} smaller · ${money(refund)} back · +${money(quote(tier, info.distance))}/s`;
+        label(ghostLabel, null, `Need ${money(cost - refund)}`);
       } else {
+        // What this exact spot would pay, large and in the header's gold, then why:
+        // the land, how far the nearest homes are, and what that distance does to the income.
         el.dataset.state = 'ok';
-        ghostLabel.textContent = `${NATURE[info.nature].label} · ${info.distance == null ? 'far from any homes' : `homes ${distance(info.distance)} away`} · +${money(quote(tier, info.distance))}/s`;
+        const homes = info.distance == null ? 'far from any homes' : `homes ${distance(info.distance)} away`;
+        const why = `${NATURE[info.nature].label} · ${homes} · location ×${proximityFactor(info.distance).toFixed(1)}`;
+        const swap = info.replaces.length ? `Replaces ${info.replaces.length} smaller · ${money(refund)} back` : null;
+        label(ghostLabel, `+${money(quote(tier, info.distance))}/s`, why, swap);
       }
     };
 
