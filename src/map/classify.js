@@ -19,11 +19,6 @@ const NATURE_ORDER = ['wetland', 'forest', 'reserve', 'park', 'sand', 'grass'];
 const RINGS = [150, 300, 600, 1000, 1600];   // metres searched for the nearest homes
 const DIRECTIONS = 12;
 
-// Two facilities collide when their centres are closer than this share of their
-// combined radii. Below 1 because the drawn pads are diamonds inside the round
-// footprint, so pads can sit edge to edge.
-const SPACING = 0.72;
-
 const M_PER_DEG = 111320;
 
 export function offset(lngLat, east, north) {
@@ -31,12 +26,6 @@ export function offset(lngLat, east, north) {
     lng: lngLat.lng + east / (M_PER_DEG * Math.cos((lngLat.lat * Math.PI) / 180)),
     lat: lngLat.lat + north / M_PER_DEG,
   };
-}
-
-export function metresBetween(a, b) {
-  const dx = (a.lng - b.lng) * M_PER_DEG * Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-  const dy = (a.lat - b.lat) * M_PER_DEG;
-  return Math.hypot(dx, dy);
 }
 
 // The map is always shown from this one angle, and the facilities are drawn to
@@ -50,6 +39,19 @@ export function onScreen(a, b) {
   const east = (b.lng - a.lng) * M_PER_DEG * Math.cos((a.lat * Math.PI) / 180);
   const north = (b.lat - a.lat) * M_PER_DEG;
   return [east * Math.cos(TURN) - north * Math.sin(TURN), (east * Math.sin(TURN) + north * Math.cos(TURN)) * SQUASH];
+}
+
+// A facility's footprint is the pad it is drawn on: a diamond `radius` metres
+// from its centre to its left and right corners, and this share of that to its
+// top and bottom corners (the 30 degree isometric view the sprites use).
+export const PAD_ASPECT = 0.5 / 0.866;
+
+// Do two pads cover any of the same ground? Pads that only share an edge or a
+// corner do not: that is what lets them be laid out in neat rows.
+export function padsOverlap(a, radiusA, b, radiusB) {
+  const [right, up] = onScreen(a, b);
+  const reach = radiusA + radiusB;
+  return Math.abs(right) / reach + Math.abs(up) / (reach * PAD_ASPECT) < 0.99;
 }
 
 // The reverse: the point that appears `right` and `up` of `a` on screen.
@@ -96,16 +98,16 @@ export function createInspector(map) {
     const replaces = [];
     for (const c of centers) {
       const other = tierById[c.tierId];
-      if (metresBetween(lngLat, c) >= (tier.radius + other.radius) * SPACING) continue;
+      if (!padsOverlap(lngLat, tier.radius, c, other.radius)) continue;
       if (other.cost >= tier.cost) return { ok: false, reason: 'overlap' };
       replaces.push(c.id);
     }
-    const samples = [lngLat];
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * 2 * Math.PI;
-      samples.push(offset(lngLat, Math.cos(a) * tier.radius, Math.sin(a) * tier.radius));
-      if (i % 2 === 0) samples.push(offset(lngLat, Math.cos(a) * tier.radius * 0.5, Math.sin(a) * tier.radius * 0.5));
-    }
+    // Look at the land under the pad itself: its centre, then its corners, the
+    // middles of its edges and four points halfway in.
+    const r = tier.radius * 0.96;
+    const h = r * PAD_ASPECT;
+    const samples = [[0, 0], [r, 0], [-r, 0], [0, h], [0, -h], [r / 2, h / 2], [-r / 2, h / 2], [r / 2, -h / 2], [-r / 2, -h / 2], [r / 2, 0], [-r / 2, 0], [0, h / 2], [0, -h / 2]]
+      .map(([right, up]) => fromScreen(lngLat, right, up));
     const kinds = samples.map(kindAt).filter(Boolean);
     if (kinds.includes('populated')) return { ok: false, reason: 'populated' };
     const wet = kinds.filter((k) => k === 'water').length;
