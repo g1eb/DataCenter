@@ -6,11 +6,11 @@ const ERRORS = {
   network: 'Could not reach the zip code lookup. Check your connection and try again.',
 };
 
-// Where the game opens when the address carries no zip code of its own.
+// Shown greyed out in the empty field as an example; the map starts there too.
 export const DEFAULT_ZIP = '90210';
 
 export default function ZipDialog({ initialZip = '', onStart, onAbout }) {
-  const [zip, setZip] = useState(initialZip || DEFAULT_ZIP);
+  const [zip, setZip] = useState(initialZip);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
