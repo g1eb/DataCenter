@@ -20,6 +20,8 @@ const REFUSALS = {
 // What tearing down the facilities with these ids pays back.
 const refundFor = (centers, ids) => centers.reduce((sum, c) => (ids.includes(c.id) ? sum + c.paid : sum), 0);
 
+const TAP_HINT = 'Tap again to build';
+
 // Fills the tooltip under the cursor: an optional income figure, then one or two lines of text.
 function label(el, rate, ...lines) {
   el.replaceChildren();
@@ -32,6 +34,7 @@ function label(el, rate, ...lines) {
   for (const line of lines.filter(Boolean)) {
     const row = document.createElement('span');
     row.textContent = line;
+    if (line === TAP_HINT) row.className = 'dc-label-hint';
     el.appendChild(row);
   }
 }
@@ -138,7 +141,9 @@ export default function GameMap(props) {
     let unread = true;            // map data has arrived that the index has not seen yet
     let ghost = null;
     let ghostLabel = null;
-    let pointer = null;
+    let pointer = null;           // where the mouse is, in pixels: the site follows it
+    let chosen = null;            // on a touch screen, the site picked by a first tap, waiting for a second
+    let lastTouch = -Infinity;    // when a finger last came down, to tell taps from mouse clicks
     let frame = 0;
 
     const resizeAll = () => {
@@ -151,9 +156,11 @@ export default function GameMap(props) {
     const refreshGhost = () => {
       frame = 0;
       const { active, tier, cost, money: budget, centers, quote } = live.current;
-      if (!active || !tier || !pointer || !inspect) return hideGhost();
-      // The site under the cursor, pulled into line with its neighbours when it is close to them.
-      const lngLat = snapToNeighbours(map.unproject(pointer), tier, centers, TIER_BY_ID);
+      if (!active) chosen = null;
+      if (!active || !tier || !(chosen || pointer) || !inspect) return hideGhost();
+      // The site picked by a tap, or else the one under the cursor, pulled into line
+      // with its neighbours when it is close to them.
+      const lngLat = chosen || snapToNeighbours(map.unproject(pointer), tier, centers, TIER_BY_ID);
       if (!ghost || ghost.getElement().dataset.tier !== tier.id) {
         ghost?.remove();
         const el = spriteElement(tier.id, 'dc-ghost');
@@ -180,7 +187,7 @@ export default function GameMap(props) {
         const homes = info.distance == null ? 'far from any homes' : `homes ${distance(info.distance)} away`;
         const why = `${NATURE[info.nature].label} · ${homes} · location ×${proximityFactor(info.distance).toFixed(1)}`;
         const swap = info.replaces.length ? `Replaces ${info.replaces.length} smaller · ${money(refund)} back` : null;
-        label(ghostLabel, `+${money(quote(tier, info.distance))}/s`, why, swap);
+        label(ghostLabel, `+${money(quote(tier, info.distance))}/s`, why, swap, chosen && TAP_HINT);
       }
       fitLabel(el, map, lngLat);
     };
@@ -222,27 +229,65 @@ export default function GameMap(props) {
       scheduleGhost();
     });
 
-    map.on('mousemove', (e) => { pointer = e.point; scheduleGhost(); });
-    map.on('mouseout', () => { pointer = null; hideGhost(); });
+    // Touch screens have no hover, so placing takes two taps there: the first picks
+    // a site and shows what it would pay, the second builds. A finger also sets off
+    // the browser's stand-in mouse events a moment later; those are told apart by time.
+    const fromTouch = () => performance.now() - lastTouch < 800;
+    map.on('touchstart', () => { lastTouch = performance.now(); });
+
+    map.on('mousemove', (e) => {
+      if (fromTouch()) return;
+      chosen = null;
+      pointer = e.point;
+      scheduleGhost();
+    });
+    map.on('mouseout', () => { if (!chosen) { pointer = null; hideGhost(); } });
     map.on('move', () => { resizeAll(); scheduleGhost(); });
+
+    // Is this tap the second one, on the site already picked? Small facilities are
+    // only a few millimetres across on a phone, so a tap counts if it lands on the
+    // pad, anywhere within a fingertip of its centre, or on the tooltip.
+    const confirms = (e) => {
+      const el = ghost?.getElement();
+      if (!el || el.dataset.state === 'hidden') return false;
+      const centre = map.project(chosen);
+      const reach = Math.max(44, el.querySelector('.dc-ring').getBoundingClientRect().width / 2);
+      if (Math.hypot(e.point.x - centre.x, e.point.y - centre.y) <= reach) return true;
+      const tip = el.querySelector('.dc-label').getBoundingClientRect();
+      const { clientX: x, clientY: y } = e.originalEvent;
+      return x >= tip.left && x <= tip.right && y >= tip.top && y <= tip.bottom;
+    };
 
     map.on('click', (e) => {
       const { active, tier, cost, money: budget, centers, onPlace } = live.current;
       if (!active || !tier || !inspect) return;
-      const site = snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
+      const touch = fromTouch();
+      if (touch && !(chosen && confirms(e))) {
+        // First tap, or a tap somewhere else: pick this site, and bring it to the
+        // middle of the map that shows above the build bar, where its tooltip has room.
+        chosen = snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
+        pointer = null;
+        scheduleGhost();
+        const bar = document.querySelector('.build-bar')?.getBoundingClientRect();
+        map.easeTo({ center: chosen, offset: [0, bar ? -bar.height / 2 : 0], duration: 450 });
+        return;
+      }
+      const site = touch ? chosen : snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
       const info = inspect(site, tier, centers, TIER_BY_ID);
       if (!info.ok || budget + refundFor(centers, info.replaces) < cost) {
-        // On touch screens there is no hover, so show why the tap did nothing.
-        pointer = e.point;
+        // Nothing to build: leave the tooltip up, saying why.
+        if (!touch) pointer = e.point;
         scheduleGhost();
         return;
       }
       onPlace({ tierId: tier.id, lng: site.lng, lat: site.lat, nature: info.nature, distance: info.distance, replaces: info.replaces });
+      if (touch) { chosen = null; scheduleGhost(); }
     });
 
     // The grid of noted buildings is laid out for one neighbourhood. For a new one,
     // empty it and read the loaded map data again, even if the map does not move.
     const moveTo = (place) => {
+      chosen = null;
       homes.clear(place.lat);
       unread = true;
       map.flyTo({ center: [place.lng, place.lat], zoom: 14.5, speed: 1.4 });
