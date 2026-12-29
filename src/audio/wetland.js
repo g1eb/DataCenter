@@ -192,3 +192,37 @@ export function heron(ctx, out, at, noise) {
   }
   return t - at;
 }
+
+// Birds flushed from the ground by something landing on it: a burst of wingbeats
+// from each, fading as the flock scatters to either side. `strength` is how much
+// there still is to flush, 0 to 1.
+export function takeOff(ctx, out, at, noise, strength = 1) {
+  const birds = Math.max(1, Math.round(rand(2, 5) * strength));
+  let end = at;
+  for (let b = 0; b < birds; b++) {
+    const start = at + rand(0, 0.35);
+    const beats = Math.round(rand(8, 14));
+    const every = rand(0.075, 0.105);
+    const from = rand(-0.4, 0.4);
+    const place = ctx.createStereoPanner();
+    place.pan.setValueAtTime(from, start);
+    place.pan.linearRampToValueAtTime(from < 0 ? -0.95 : 0.95, start + beats * every);
+    place.connect(out);
+    const wing = ctx.createBiquadFilter();
+    wing.type = 'bandpass';
+    wing.frequency.value = rand(900, 1600);
+    wing.Q.value = 0.9;
+    wing.connect(place);
+    const volume = rand(0.16, 0.26) * strength;
+    for (let i = 0; i < beats; i++) {
+      const t = start + i * every;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(volume * (1 - (0.85 * i) / beats), t + 0.018);
+      env.gain.linearRampToValueAtTime(0, t + 0.06);
+      playNoise(ctx, noise.pink, t, 0.065).connect(env).connect(wing);
+      end = Math.max(end, t + 0.065);
+    }
+  }
+  return end - at;
+}

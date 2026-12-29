@@ -3,6 +3,7 @@ import { createNature } from './nature.js';
 import { createIndustry } from './industry.js';
 import { playConstruction } from './construction.js';
 import { playDeparture } from './leaving.js';
+import { takeOff } from './wetland.js';
 
 const FULL_LOAD = 3000;     // megawatts at which nature is all but gone
 const VOLUME = 0.7;
@@ -61,6 +62,8 @@ export function createSoundscape(ctx) {
     // how many neighbors it will drive out.
     build(size, leaving = 0, at = ctx.currentTime) {
       playConstruction(ctx, effects, noise, size, at);
+      // Whatever birds are still about take off as it lands. Fewer each time.
+      if (life > 0.15) takeOff(ctx, effects, at + 0.45, noise, Math.min(1, life * 1.4));
       // One car for a handful of people, up to four when thousands go.
       const cars = leaving > 0 ? Math.min(4, 1 + Math.floor(Math.log10(leaving))) : 0;
       playDeparture(ctx, effects, noise, cars, at + 2);
