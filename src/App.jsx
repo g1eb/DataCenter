@@ -66,7 +66,7 @@ export default function App() {
         )}
         <div className="header-actions">
           {playing && state.centers.length > 0 && (
-            <button className="btn-primary" onClick={() => dispatch({ type: 'end' })}>Cash out</button>
+            <button className="btn-primary btn-cashout" onClick={() => dispatch({ type: 'end' })}>Cash out</button>
           )}
           <button className="btn-icon" onClick={toggleMuted} aria-pressed={!muted} aria-label="Sound" title={muted ? 'Turn sound on' : 'Turn sound off'}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -77,7 +77,7 @@ export default function App() {
             </svg>
           </button>
           <ShareButton place={state.place} />
-          <button className="btn-link" onClick={() => setAbout(true)}>About</button>
+          <button className="btn-link btn-about" onClick={() => setAbout(true)}>About</button>
         </div>
       </header>
 
