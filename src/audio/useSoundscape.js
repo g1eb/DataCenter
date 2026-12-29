@@ -43,9 +43,18 @@ export function useSoundscape({ megawatts, built }) {
       audio.current.ctx.resume();
     };
 
+    // No hum from a tab nobody is looking at.
+    const onVisibility = () => {
+      if (!audio.current) return;
+      if (document.hidden) audio.current.ctx.suspend();
+      else audio.current.ctx.resume();
+    };
+
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
       clearInterval(timer);
