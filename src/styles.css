@@ -146,6 +146,16 @@ a:hover { color: var(--link-hover); }
 @keyframes dc-beacon { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
 .dc-scan { animation: dc-scan 2s ease-in-out infinite alternate; }
 @keyframes dc-scan { to { transform: translate(var(--dx), var(--dy)); } }
+/* A truck spends the first part of each cycle crossing its road, fading in as it sets off and
+   out as it arrives, and the rest out of sight, so the roads are quiet more often than not. */
+.dc-truck { opacity: 0; animation: dc-truck 24s linear infinite; }
+@keyframes dc-truck {
+  0% { transform: translate(0, 0); opacity: 0; }
+  7% { opacity: 1; }
+  58% { opacity: 1; }
+  65% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
 .dc-steam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dc-steam 3s ease-out infinite; }
 @keyframes dc-steam { 0% { opacity: 0; transform: translateY(0) scale(.5); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-18px) scale(1.7); } }
 

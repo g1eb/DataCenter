@@ -20,6 +20,9 @@ const STACK = { top: '#E9B3A4', left: '#D69584', right: '#C2806F' };
 const ASPHALT = '#CEC6B8';     // the service road, a shade darker than the pad
 const LINE = '#F6F1E6';        // paint on the ground
 
+const TRUCK = { top: '#FFFFFF', left: '#E6E9ED', right: '#CFD5DB' };
+const CAB = { top: '#E8EEF3', left: '#C6D3DC', right: '#B2C1CC' };
+
 const GREEN = '#5FDC93';
 const RED = '#FF8A75';
 const AMBER = '#FFC857';
@@ -32,6 +35,8 @@ function scene() {
   const items = [];
   const all = [];
   const paint = [];     // markings painted on the pad, under everything that stands on it
+  const traffic = [];   // trucks on the two roads nearest the viewer, in front of everything
+  let road = null;      // { inset, width } of the service road, once there is one
   let n = 0;
 
   const stripe = (x1, y1, x2, y2, attrs) => {
@@ -47,10 +52,12 @@ function scene() {
 
   const add = (depth, svg, pts) => { items.push({ depth, svg }); all.push(...pts); };
 
-  function box(x, y, w, d, h, c, z0 = 0) {
-    const top = [P(x, y, z0 + h), P(x + w, y, z0 + h), P(x + w, y + d, z0 + h), P(x, y + d, z0 + h)];
-    const left = [P(x, y + d, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + h), P(x, y + d, z0 + h)];
-    const right = [P(x + w, y, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + h), P(x + w, y, z0 + h)];
+  // `at` turns pad coordinates into screen ones: P for buildings, which fit() may
+  // have pulled in from the edge, or pt for things on the road, which it has not.
+  function box(x, y, w, d, h, c, z0 = 0, at = P) {
+    const top = [at(x, y, z0 + h), at(x + w, y, z0 + h), at(x + w, y + d, z0 + h), at(x, y + d, z0 + h)];
+    const left = [at(x, y + d, z0), at(x + w, y + d, z0), at(x + w, y + d, z0 + h), at(x, y + d, z0 + h)];
+    const right = [at(x + w, y, z0), at(x + w, y + d, z0), at(x + w, y + d, z0 + h), at(x + w, y, z0 + h)];
     return { svg: polygon(left, c.left) + polygon(right, c.right) + polygon(top, c.top), pts: [...top, ...left, ...right] };
   }
 
@@ -139,6 +146,7 @@ function scene() {
     // edges at the same place on every pad, so when two facilities of a kind
     // stand side by side their roads join into one.
     ringRoad(inset = 8, width = 8) {
+      road = { inset, width };
       const a = inset - width / 2, b = inset + width / 2;
       for (const [lo, hi] of [[a, b], [PAD - b, PAD - a]]) {
         paint.push(polygon([pt(0, lo), pt(PAD, lo), pt(PAD, hi), pt(0, hi)], ASPHALT));
@@ -151,6 +159,30 @@ function scene() {
         paint.push(stripe(0, at, PAD, at, dashes));
         paint.push(stripe(at, 0, at, PAD, dashes));
       }
+    },
+    // A small white truck that drives the length of one of the two roads nearest
+    // the viewer: `side` is 'left' or 'right', `direction` 1 or -1. It keeps to its
+    // own side of the centre line. It is drawn where it sets off; the stylesheet
+    // fades it in, slides it slowly by (--dx, --dy) to the far end, and fades it out.
+    truck(side, direction = 1) {
+      const lane = road.width / 2;
+      const wide = lane * 0.6, long = wide * 2.4, tall = wide * 1.1, cab = long * 0.3;
+      const centre = PAD - road.inset;
+      const across = (direction > 0 ? centre : centre - lane) + (lane - wide) / 2;
+      const from = direction > 0 ? 1 : PAD - long - 1;
+      const to = direction > 0 ? PAD - long - 1 : 1;
+      // The cab leads. Each part runs from `a` for `length` along the road.
+      const parts = direction > 0
+        ? [[from, long - cab, tall, TRUCK], [from + long - cab, cab, tall * 0.8, CAB]]
+        : [[from, cab, tall * 0.8, CAB], [from + cab, long - cab, tall, TRUCK]];
+      // Along the left road the truck's length is in x; along the right road, in y.
+      const place = (a, length, h, c) => (side === 'left' ? box(a, across, length, wide, h, c, 0, pt) : box(across, a, wide, length, h, c, 0, pt));
+      const start = side === 'left' ? pt(from, across) : pt(across, from);
+      const end = side === 'left' ? pt(to, across) : pt(across, to);
+      const k = traffic.length;
+      const seconds = 22 + (k % 3) * 5;
+      const delay = -((k * 7.3 + (side === 'left' ? 0 : 4)) % seconds);
+      traffic.push(`<g class="dc-truck" style="--dx:${(end[0] - start[0]).toFixed(1)}px;--dy:${(end[1] - start[1]).toFixed(1)}px;animation-duration:${seconds}s;animation-delay:${delay.toFixed(1)}s">${parts.map((p) => place(...p).svg).join('')}</g>`);
     },
     // A row of parking bays: a back line from (x, y) running `length` along the
     // x or y axis, with a divider every `bay` units reaching `depth` out from it.
@@ -176,7 +208,7 @@ function scene() {
       const w = Math.max(...xs) + 2 - minX, h = Math.max(...ys) + 2 - minY;
       const body = items.sort((a, b) => a.depth - b.depth).map((i) => i.svg).join('');
       const ground = polygon(curb, '#BFB6A6') + polygon(curb2, '#ADA493') + polygon(pad, '#DDD6C9', 'stroke="#C9C0B0" stroke-width="1"') + paint.join('');
-      const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(1)} ${minY.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${ground}${body}</svg>`;
+      const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(1)} ${minY.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${ground}${body}${traffic.join('')}</svg>`;
       return { markup, minX, minY, w, h };
     },
   };
@@ -187,17 +219,22 @@ const LAYOUTS = {
     s.ringRoad();
     s.parking(27, 73, 46, 9);              // in front of the hall
     s.parking(79, 29, 38, 7, 'y');         // down its side
+    s.truck('left');
     s.hall(24, 26, 52, 44, 18);
   },
   colo(s) {
     s.ringRoad();
     s.parking(18, 63, 45, 9);              // in front of the hall, beside the generator yard
     s.parking(18, 76, 45, 9);
+    s.truck('left');
+    s.truck('right', -1);
     s.hall(16, 22, 68, 38, 20);
     s.yard(66, 72, 18, 14);
   },
   hyper(s) {
     s.ringRoad(5, 6);
+    s.truck('left');
+    s.truck('right');
     s.fit(9);
     s.hall(8, 6, 84, 28);
     s.hall(8, 42, 84, 28);
@@ -206,6 +243,9 @@ const LAYOUTS = {
   },
   ultra(s) {
     s.ringRoad(5, 6);
+    s.truck('left');
+    s.truck('right', -1);
+    s.truck('left', -1);
     s.fit(9);
     s.hall(5, 5, 42, 32);
     s.hall(53, 5, 42, 32);
@@ -217,6 +257,10 @@ const LAYOUTS = {
   },
   giga(s) {
     s.ringRoad(5, 6);
+    s.truck('left');
+    s.truck('right');
+    s.truck('left', -1);
+    s.truck('right', -1);
     s.fit(9);
     for (const y of [4, 38]) for (const x of [4, 36.5, 69]) s.hall(x, y, 27, 28, 22);
     s.plant(5, 74, 36, 20);
