@@ -61,12 +61,20 @@ function scene() {
     return { svg: polygon(left, c.left) + polygon(right, c.right) + polygon(top, c.top), pts: [...top, ...left, ...right] };
   }
 
-  // A status light. `pace` is how it blinks: '' steadily on and off, 'fast' for
-  // the flicker of busy hardware, 'slow' for a beacon that swells and fades.
-  const led = (x, y, z, color = GREEN, pace = '', r = 1.5) => {
-    const [cx, cy] = P(x, y, z);
+  // A status light: a small square lying flat on one face of a building, so it
+  // leans with the wall it is on like everything else in this view.
+  //   face   'left'   a wall that runs along x (the long wall of a hall)
+  //          'right'  a wall that runs along y (the end wall)
+  //          'top'    a roof
+  //   pace   how it blinks: '' steadily on and off, 'fast' for the flicker of busy
+  //          hardware, 'slow' for a beacon that swells and fades
+  //   half   half the length of a side
+  const led = (x, y, z, face, color = GREEN, pace = '', half = 1.3) => {
+    const corners = face === 'left' ? [P(x - half, y, z - half), P(x + half, y, z - half), P(x + half, y, z + half), P(x - half, y, z + half)]
+      : face === 'right' ? [P(x, y - half, z - half), P(x, y + half, z - half), P(x, y + half, z + half), P(x, y - half, z + half)]
+        : [P(x - half, y - half, z), P(x + half, y - half, z), P(x + half, y + half, z), P(x - half, y + half, z)];
     const cls = pace ? `dc-led dc-led-${pace}` : 'dc-led';
-    return `<circle class="${cls}" style="animation-delay:${(-(n++ * 0.37) % 2.4).toFixed(2)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}"/>`;
+    return polygon(corners, color, `class="${cls}" style="animation-delay:${(-(n++ * 0.37) % 2.4).toFixed(2)}s"`);
   };
 
   // A scanner: a dark strip along a wall with a light racing from one end to the
@@ -105,11 +113,11 @@ function scene() {
       const units = Math.max(1, Math.floor(w / 14));
       for (let i = 0; i < units; i++) roof += box(x + 4 + i * ((w - 8) / units), y + d * 0.25, Math.min(7, w / units - 3), d * 0.5, 3, UNIT, h).svg;
       // The end wall: a panel of four status lights.
-      let lights = led(x + w, y + d * 0.3, h * 0.6) + led(x + w, y + d * 0.7, h * 0.6, RED)
-        + led(x + w, y + d * 0.3, h * 0.3, AMBER, 'fast', 1.2) + led(x + w, y + d * 0.7, h * 0.3, GREEN, 'fast', 1.2);
+      let lights = led(x + w, y + d * 0.3, h * 0.6, 'right') + led(x + w, y + d * 0.7, h * 0.6, 'right', RED)
+        + led(x + w, y + d * 0.3, h * 0.3, 'right', AMBER, 'fast', 1.1) + led(x + w, y + d * 0.7, h * 0.3, 'right', GREEN, 'fast', 1.1);
       // The long wall: a row of rack lights flickering under the window band.
       const racks = Math.max(3, Math.floor(w / 8));
-      for (let i = 0; i < racks; i++) lights += led(x + ((i + 0.5) * w) / racks, y + d, h * 0.24, RACK[(i + Math.round(x + y)) % RACK.length], i % 3 === 1 ? 'fast' : '', 1.1);
+      for (let i = 0; i < racks; i++) lights += led(x + ((i + 0.5) * w) / racks, y + d, h * 0.24, 'left', RACK[(i + Math.round(x + y)) % RACK.length], i % 3 === 1 ? 'fast' : '', 1);
       // Above the window band: the scanner, sweeping the length of the hall.
       const scan = scanner(x + 3, x + w - 3, y + d, h * 0.86, 1.5 * shrink);
       add(x + y + w + d, body.svg + band + scan + roof + lights, [...body.pts, P(x, y, h + 3)]);
@@ -117,14 +125,14 @@ function scene() {
     // Substation or generator yard.
     yard(x, y, w, d, h = 8) {
       const b = box(x, y, w, d, h, YARD);
-      const lights = led(x + w, y + d / 2, h * 0.6, RED) + led(x + w * 0.25, y + d, h * 0.55, AMBER, 'fast', 1.2) + led(x + w * 0.75, y + d, h * 0.55, AMBER, '', 1.2);
+      const lights = led(x + w, y + d / 2, h * 0.6, 'right', RED) + led(x + w * 0.25, y + d, h * 0.55, 'left', AMBER, 'fast', 1.1) + led(x + w * 0.75, y + d, h * 0.55, 'left', AMBER, '', 1.1);
       add(x + y + w + d, b.svg + lights, b.pts);
     },
     // Cooling tower with drifting steam.
     tower(x, y, s, h = 22) {
       const b = box(x, y, s, s, h, TOWER);
-      // A red beacon on the rim, so aircraft can see it.
-      const beacon = led(x + s, y + s, h, RED, 'slow', 1.8);
+      // A red beacon on the corner of the rim nearest the viewer, so aircraft can see it.
+      const beacon = led(x + s - 2, y + s - 2, h, 'top', RED, 'slow', 1.7);
       add(x + y + 2 * s, b.svg + beacon + steam(x + s / 2, y + s / 2, h + 3), [...b.pts, P(x + s / 2, y + s / 2, h + 22)]);
     },
     // Gas plant: a block with two stacks.
@@ -132,8 +140,8 @@ function scene() {
       const b = box(x, y, w, d, h, HALL);
       const s1 = box(x + w * 0.2, y + d * 0.3, 5, 5, 20, STACK, h);
       const s2 = box(x + w * 0.6, y + d * 0.3, 5, 5, 20, STACK, h);
-      const beacons = led(x + w * 0.2 + 5, y + d * 0.3 + 5, h + 20, RED, 'slow', 1.8) + led(x + w * 0.6 + 5, y + d * 0.3 + 5, h + 20, RED, 'slow', 1.8)
-        + led(x + w, y + d * 0.5, h * 0.5, AMBER, 'fast', 1.2) + led(x + w * 0.3, y + d, h * 0.4, GREEN, '', 1.2) + led(x + w * 0.7, y + d, h * 0.4, AMBER, 'fast', 1.2);
+      const beacons = led(x + w * 0.2 + 2.5, y + d * 0.3 + 2.5, h + 20, 'top', RED, 'slow', 1.7) + led(x + w * 0.6 + 2.5, y + d * 0.3 + 2.5, h + 20, 'top', RED, 'slow', 1.7)
+        + led(x + w, y + d * 0.5, h * 0.5, 'right', AMBER, 'fast', 1.1) + led(x + w * 0.3, y + d, h * 0.4, 'left', GREEN, '', 1.1) + led(x + w * 0.7, y + d, h * 0.4, 'left', AMBER, 'fast', 1.1);
       add(x + y + w + d, b.svg + s1.svg + s2.svg + beacons + steam(x + w * 0.2 + 2.5, y + d * 0.3 + 2.5, h + 23) + steam(x + w * 0.6 + 2.5, y + d * 0.3 + 2.5, h + 23), [...b.pts, ...s1.pts, ...s2.pts, P(x + w * 0.2, y + d * 0.3, h + 42)]);
     },
     // Shrinks everything built after this call so it stands `space` units in from
