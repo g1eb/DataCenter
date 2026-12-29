@@ -57,12 +57,15 @@ test('cannot place what you cannot afford or have not unlocked', () => {
   assert.equal(reducer(broke, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'open', distance: null }), broke);
 });
 
-test('the game ends when everyone has left', () => {
+test('the game carries on after everyone has left, until the player cashes out', () => {
   let s = { ...start(), exodusTarget: place.population, residentsLeft: place.population - 1 };
   s = reducer(s, { type: 'tick' });
-  assert.equal(s.phase, 'ended');
-  assert.equal(s.endReason, 'empty');
-  assert.equal(impacts(s).residentsLeft, place.population);
+  s = reducer(s, { type: 'tick' });
+  assert.equal(s.phase, 'playing');
+  assert.equal(impacts(s).residentsLeft, place.population, 'never more than live there');
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 100 });
+  assert.equal(s.centers.length, 1, 'and building still works');
+  assert.equal(reducer(s, { type: 'end' }).phase, 'ended');
 });
 
 test('a bigger facility replaces smaller ones and refunds what they cost', () => {

@@ -6,7 +6,7 @@ export default function EndDialog({ state, onAgain, onAbout }) {
   return (
     <div className="overlay">
       <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-labelledby="end-title">
-        <p className="eyebrow">{state.endReason === 'empty' ? 'Nobody is left to complain' : 'Quarterly report'}</p>
+        <p className="eyebrow">Quarterly report</p>
         <h2 id="end-title">You made {money(state.earned)}.</h2>
         <p>
           {state.centers.length} {state.centers.length === 1 ? 'facility' : 'facilities'} in {place.name}, {place.state}.
