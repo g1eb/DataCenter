@@ -71,7 +71,7 @@ export function frogs(ctx, out, at) {
 // again, for a few seconds. One tone does all of it; only its loudness moves.
 export function crickets(ctx, out, at) {
   const length = rand(4, 7);
-  const volume = rand(0.014, 0.024);
+  const volume = rand(0.024, 0.038);
   const osc = ctx.createOscillator();
   osc.frequency.value = rand(4100, 4700);
   const env = ctx.createGain();
@@ -121,7 +121,7 @@ export function ducks(ctx, out, at) {
   const quacks = Math.round(rand(3, 6));
   let t = at;
   let every = rand(0.24, 0.3);
-  let volume = rand(0.07, 0.11);
+  let volume = rand(0.17, 0.25);
   for (let i = 0; i < quacks; i++) {
     const length = rand(0.13, 0.18);
     const osc = ctx.createOscillator();

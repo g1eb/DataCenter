@@ -73,7 +73,7 @@ export function dog(ctx, out, at, noise) {
   let t = at;
   for (let i = 0; i < barks; i++) {
     const length = rand(0.11, 0.15);
-    const volume = rand(0.09, 0.13);
+    const volume = rand(0.12, 0.17);
     const env = ctx.createGain();
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(volume, t + 0.012);
@@ -110,7 +110,7 @@ export function sprinkler(ctx, out, at, noise) {
   spray.type = 'highpass';
   spray.frequency.value = 2600;
   spray.connect(place);
-  const volume = rand(0.035, 0.05);
+  const volume = rand(0.06, 0.085);
   const tick = (t, loudness) => {
     const env = ctx.createGain();
     env.gain.value = 0;
