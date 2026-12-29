@@ -70,7 +70,7 @@ function engine(ctx, out, at, length) {
 }
 
 // A reversing alarm. Every truck's is pitched a little differently.
-function beeps(ctx, out, at, count, hz = 1250) {
+export function beeps(ctx, out, at, count, hz = 1250, volume = 0.08) {
   const soften = ctx.createBiquadFilter();
   soften.type = 'lowpass';
   soften.frequency.value = 3200;
@@ -82,8 +82,8 @@ function beeps(ctx, out, at, count, hz = 1250) {
     osc.frequency.value = hz;
     const env = ctx.createGain();
     env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(0.08, t + 0.01);
-    env.gain.setValueAtTime(0.08, t + 0.2);
+    env.gain.linearRampToValueAtTime(volume, t + 0.01);
+    env.gain.setValueAtTime(volume, t + 0.2);
     env.gain.linearRampToValueAtTime(0, t + 0.23);
     osc.connect(env).connect(soften);
     osc.start(t);

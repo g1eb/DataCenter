@@ -1,9 +1,11 @@
 import { loopNoise } from './noise.js';
+import { beeps } from './construction.js';
 
 // What a data center sounds like from the fence line: mains hum from the
 // transformers pushed until it distorts, electrical crackle, the roar of air
-// handling, a thin whine on top, and equipment alarms going off inside.
-// The steady part runs all the time; the soundscape's mix decides how much is heard.
+// handling and a thin whine on top. That steady part runs all the time; the
+// soundscape's mix decides how much is heard. Over it come the signals of a site
+// that never stops working: equipment alarms inside, delivery trucks backing up outside.
 
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -46,8 +48,8 @@ function beep(ctx, out, at, hz, length, pan, type = 'square') {
   osc.frequency.value = hz;
   const env = ctx.createGain();
   env.gain.setValueAtTime(0, at);
-  env.gain.linearRampToValueAtTime(0.03, at + 0.008);
-  env.gain.setValueAtTime(0.03, at + length - 0.015);
+  env.gain.linearRampToValueAtTime(0.04, at + 0.008);
+  env.gain.setValueAtTime(0.04, at + length - 0.015);
   env.gain.linearRampToValueAtTime(0, at + length);
   const place = ctx.createStereoPanner();
   place.pan.value = pan;
@@ -67,7 +69,18 @@ const ALARMS = [
   (ctx, out, at, pan) => beep(ctx, out, at, 980, 0.9, pan),
 ];
 
-export function createIndustry(ctx, out, noise) {
+// A delivery truck backing up to a loading dock somewhere on a site.
+const TRUCK_PITCHES = [1250, 1090, 1420, 1180];
+function truck(ctx, out, at) {
+  const place = ctx.createStereoPanner();
+  place.pan.value = rand(-0.8, 0.8);
+  place.connect(out);
+  beeps(ctx, place, at, Math.round(rand(4, 9)), pick(TRUCK_PITCHES), rand(0.03, 0.055));
+}
+
+// `out` takes the steady hum; `signals` takes the alarms and trucks, which the
+// soundscape keeps audible even when only a little has been built.
+export function createIndustry(ctx, out, noise, signals = out) {
   // Transformer hum: the 60 Hz mains and its harmonics, overdriven so it growls.
   // Small speakers cannot play 60 Hz at all, so the harmonics carry it.
   const growl = overdrive(ctx, 2.6);
@@ -121,15 +134,26 @@ export function createIndustry(ctx, out, noise) {
   tone(ctx, out, 'sine', 1477, 0.014);
 
   let nextAlarm = ctx.currentTime + rand(1, 3);
+  let nextTruck = ctx.currentTime + rand(2, 5);
   return {
-    // Queue the equipment alarms due before `until`. `level` is the soundscape's
-    // load, 0 to 1: the more that is built, the more often something is beeping.
+    // Queue the alarms and trucks due before `until`. `level` is the soundscape's
+    // load, 0 to 1: nothing beeps before anything is built, and the more that is
+    // built, the more often something does.
     schedule(until, level) {
       nextAlarm = Math.max(nextAlarm, ctx.currentTime);
-      if (level <= 0) { nextAlarm = until + rand(0.5, 2); return; }
+      nextTruck = Math.max(nextTruck, ctx.currentTime);
+      if (level <= 0) {
+        nextAlarm = until + rand(0.5, 2);
+        nextTruck = until + rand(3, 6);
+        return;
+      }
       while (nextAlarm < until) {
-        pick(ALARMS)(ctx, out, nextAlarm, rand(-0.7, 0.7));
-        nextAlarm += rand(2.5, 8) / (0.35 + level * 2.2);
+        pick(ALARMS)(ctx, signals, nextAlarm, rand(-0.7, 0.7));
+        nextAlarm += rand(2, 6) / (0.35 + level * 2.2);
+      }
+      while (nextTruck < until) {
+        truck(ctx, signals, nextTruck);
+        nextTruck += rand(6, 13) / (0.5 + level * 1.5);
       }
     },
   };

@@ -32,7 +32,12 @@ export function createSoundscape(ctx) {
   const industryBus = ctx.createGain();
   industryBus.gain.value = 0;
   industryBus.connect(master);
-  const industry = createIndustry(ctx, industryBus, noise);
+  // Alarms and reversing trucks get a bus of their own, so they can be heard
+  // from the first small facility on, while the hum is still faint.
+  const signalBus = ctx.createGain();
+  signalBus.gain.value = 0;
+  signalBus.connect(master);
+  const industry = createIndustry(ctx, industryBus, noise, signalBus);
 
   const effects = ctx.createGain();
   effects.gain.value = 0.8;
@@ -68,13 +73,16 @@ export function createSoundscape(ctx) {
       life = 1 - level;
       const natureGain = life ** 1.6;
       const industryGain = megawatts > 0 ? 0.15 + level : 0;
+      const signalGain = megawatts > 0 ? 0.55 + 0.45 * level : 0;
       const now = ctx.currentTime;
       if (atOnce) {
         natureBus.gain.setValueAtTime(natureGain, now);
         industryBus.gain.setValueAtTime(industryGain, now);
+        signalBus.gain.setValueAtTime(signalGain, now);
       } else {
         natureBus.gain.setTargetAtTime(natureGain, now, FADE);
         industryBus.gain.setTargetAtTime(industryGain, now, FADE);
+        signalBus.gain.setTargetAtTime(signalGain, now, FADE);
       }
     },
   };
