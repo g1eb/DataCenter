@@ -68,10 +68,14 @@ export function useSoundscape({ megawatts, built }) {
     audio.current?.sound.setLoad(megawatts);
   }, [megawatts]);
 
-  const lastBuilt = useRef(built?.id);
+  // Facilities are numbered in the order they are built, so a number higher than
+  // any heard so far is a new one. When the newest is removed, the one before it
+  // becomes the newest again, and that must not sound like building. With nothing
+  // left on the map the count starts over, as a new game numbers from one again.
+  const lastBuilt = useRef(built?.id ?? 0);
   useEffect(() => {
-    if (built && built.id !== lastBuilt.current) audio.current?.sound.build(built.size, built.leaving);
-    lastBuilt.current = built?.id;
+    if (built && built.id > lastBuilt.current) audio.current?.sound.build(built.size, built.leaving);
+    lastBuilt.current = built ? Math.max(lastBuilt.current, built.id) : 0;
   }, [built?.id]);
 
   const toggleMuted = useCallback(() => {
