@@ -25,9 +25,19 @@ export const NATURE = {
   open:    { label: 'Open land',      weight: 0.4 },
 };
 
-// Rough public ballparks used for the impact panel. They are illustrative,
-// not measurements of any real facility; see the About dialog.
-export const GALLONS_PER_MW_DAY = 5300;      // evaporative cooling, order of magnitude
-export const GALLONS_PER_HOME_DAY = 300;     // typical US household
+// Figures behind the consequences panel. They are national averages applied to
+// every facility, not measurements of any real one; the About dialog lists the sources.
+
+// Cooling water. Lawrence Berkeley National Laboratory's 2016 United States Data
+// Center Energy Usage Report put the average US data center at 1.8 litres of water
+// per kilowatt-hour of site energy. A megawatt running all day is 24,000 kWh.
+// Evaporative cooling uses several times more; closed-loop liquid cooling far less.
+const LITRES_PER_KWH = 1.8;
+const LITRES_PER_GALLON = 3.785;
+export const GALLONS_PER_MW_DAY = Math.round((LITRES_PER_KWH * 24000) / LITRES_PER_GALLON / 100) * 100;   // 11,400
+
+// Household water. EPA WaterSense: the average American family uses more than
+// 300 gallons a day at home.
+export const GALLONS_PER_HOME_DAY = 300;
 export const HOMES_PER_MW = 830;             // 1 MW running all year vs. an average US home
 export const PEOPLE_PER_HOME = 2.5;
