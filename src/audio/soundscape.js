@@ -61,7 +61,7 @@ export function createSoundscape(ctx) {
       const level = loadLevel(megawatts);
       life = 1 - level;
       const natureGain = life ** 1.6;
-      const industryGain = megawatts > 0 ? 0.1 + 0.9 * level : 0;
+      const industryGain = megawatts > 0 ? 0.15 + level : 0;
       const now = ctx.currentTime;
       if (atOnce) {
         natureBus.gain.setValueAtTime(natureGain, now);

@@ -1,8 +1,12 @@
 import { loopNoise } from './noise.js';
 
 // What a data center sounds like from the fence line: mains hum from the
-// transformers, the roar of air handling, and a thin whine on top.
-// It runs all the time; the soundscape's mix decides how much of it is heard.
+// transformers pushed until it distorts, electrical crackle, the roar of air
+// handling, a thin whine on top, and equipment alarms going off inside.
+// The steady part runs all the time; the soundscape's mix decides how much is heard.
+
+const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 function tone(ctx, out, type, hz, volume) {
   const osc = ctx.createOscillator();
@@ -22,35 +26,69 @@ function filtered(ctx, out, buf, type, hz, q, volume) {
   const level = ctx.createGain();
   level.gain.value = volume;
   loopNoise(ctx, buf).connect(filter).connect(level).connect(out);
+  return level;
+}
+
+// Soft clipping: whatever goes in comes out squashed and gritty.
+function overdrive(ctx, amount) {
+  const shaper = ctx.createWaveShaper();
+  const curve = new Float32Array(1024);
+  for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * amount);
+  shaper.curve = curve;
+  shaper.oversample = '2x';
+  return shaper;
 }
 
 export function createIndustry(ctx, out, noise) {
-  // Transformer hum: the 60 Hz mains and its harmonics. Small speakers cannot
-  // play 60 Hz at all, so the harmonics carry it.
-  tone(ctx, out, 'sine', 60, 0.5);
-  tone(ctx, out, 'sine', 120, 0.34);
-  tone(ctx, out, 'triangle', 180, 0.12);
-  tone(ctx, out, 'sine', 240, 0.07);
-  tone(ctx, out, 'sine', 360, 0.035);
+  // Transformer hum: the 60 Hz mains and its harmonics, overdriven so it growls.
+  // Small speakers cannot play 60 Hz at all, so the harmonics carry it.
+  const growl = overdrive(ctx, 2.6);
+  const humLevel = ctx.createGain();
+  humLevel.gain.value = 0.55;
+  growl.connect(humLevel).connect(out);
+  tone(ctx, growl, 'sine', 60, 0.5);
+  tone(ctx, growl, 'sine', 120, 0.4);
+  tone(ctx, growl, 'triangle', 180, 0.16);
+  tone(ctx, growl, 'sine', 240, 0.1);
+  tone(ctx, growl, 'sine', 360, 0.05);
+  // A second transformer a hair out of tune, so the hum throbs.
+  tone(ctx, growl, 'sine', 120.6, 0.25);
 
-  // The rattle on top of the hum.
-  const buzz = ctx.createBiquadFilter();
-  buzz.type = 'bandpass';
-  buzz.frequency.value = 480;
-  buzz.Q.value = 2;
-  const saw = ctx.createOscillator();
-  saw.type = 'sawtooth';
-  saw.frequency.value = 120;
-  const buzzLevel = ctx.createGain();
-  buzzLevel.gain.value = 0.06;
-  saw.connect(buzz).connect(buzzLevel).connect(out);
-  saw.start();
+  // Buzz: the rattle of laminations, in two bands.
+  for (const [hz, centre, volume] of [[120, 480, 0.13], [60, 900, 0.07]]) {
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = centre;
+    band.Q.value = 2.5;
+    const saw = ctx.createOscillator();
+    saw.type = 'sawtooth';
+    saw.frequency.value = hz;
+    const level = ctx.createGain();
+    level.gain.value = volume;
+    saw.connect(band).connect(level).connect(out);
+    saw.start();
+  }
 
-  // Cooling: a wide low roar and the hiss of moving air.
-  filtered(ctx, out, noise.pink, 'bandpass', 320, 0.8, 0.55);
-  filtered(ctx, out, noise.white, 'bandpass', 1800, 1.2, 0.035);
+  // Fuzz: hiss chopped 120 times a second, the crackle of high voltage.
+  const fuzz = filtered(ctx, out, noise.white, 'highpass', 1400, 0.7, 0);
+  const chop = ctx.createOscillator();
+  chop.type = 'square';
+  chop.frequency.value = 120;
+  const chopDepth = ctx.createGain();
+  chopDepth.gain.value = 0.045;
+  const chopBase = ctx.createConstantSource();
+  chopBase.offset.value = 0.045;
+  chop.connect(chopDepth).connect(fuzz.gain);
+  chopBase.connect(fuzz.gain);
+  chop.start();
+  chopBase.start();
+
+  // Cooling: a deep rumble, a wide roar and the hiss of moving air.
+  filtered(ctx, out, noise.brown, 'lowpass', 140, 0.7, 0.5);
+  filtered(ctx, out, noise.pink, 'bandpass', 320, 0.8, 0.7);
+  filtered(ctx, out, noise.white, 'bandpass', 1800, 1.2, 0.045);
 
   // Fan whine: two close pitches that beat slowly against each other.
-  tone(ctx, out, 'sine', 1470, 0.012);
-  tone(ctx, out, 'sine', 1477, 0.012);
+  tone(ctx, out, 'sine', 1470, 0.014);
+  tone(ctx, out, 'sine', 1477, 0.014);
 }
