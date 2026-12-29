@@ -1,3 +1,5 @@
+import { playNoise } from './noise.js';
+
 // The voices of the wetland. Each one is occasional: it takes
 // (ctx, out, at, noise), plays once starting at `at`, and returns how many
 // seconds it lasts, so that whatever schedules it can leave a pause after it.
@@ -91,4 +93,102 @@ export function crickets(ctx, out, at) {
   osc.start(at);
   osc.stop(at + length);
   return length;
+}
+
+// A gain that wobbles between `floor` and 1, `hz` times a second: the rasp in a
+// duck's quack or a heron's croak.
+function rasp(ctx, at, end, hz, floor) {
+  const gate = ctx.createGain();
+  gate.gain.value = (1 + floor) / 2;
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sawtooth';
+  lfo.frequency.value = hz;
+  const depth = ctx.createGain();
+  depth.gain.value = (1 - floor) / 2;
+  lfo.connect(depth).connect(gate.gain);
+  lfo.start(at);
+  lfo.stop(end);
+  return gate;
+}
+
+// A duck on the water: "QUACK, quack, quack...", each one a little quieter and a
+// little later than the one before.
+export function ducks(ctx, out, at) {
+  const place = ctx.createStereoPanner();
+  place.pan.value = rand(-0.8, 0.8);
+  place.connect(out);
+  const pitch = rand(0.9, 1.15);
+  const quacks = Math.round(rand(3, 6));
+  let t = at;
+  let every = rand(0.24, 0.3);
+  let volume = rand(0.07, 0.11);
+  for (let i = 0; i < quacks; i++) {
+    const length = rand(0.13, 0.18);
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(310 * pitch, t);
+    osc.frequency.linearRampToValueAtTime(235 * pitch, t + length);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(volume, t + 0.02);
+    env.gain.linearRampToValueAtTime(volume * 0.7, t + length * 0.6);
+    env.gain.linearRampToValueAtTime(0, t + length);
+    const rough = rasp(ctx, t, t + length + 0.02, 85, 0.45);
+    // The nasal honk is two narrow bands of the buzz, not the whole of it.
+    for (const [hz, share] of [[1050, 1], [2300, 0.45]]) {
+      const bill = ctx.createBiquadFilter();
+      bill.type = 'bandpass';
+      bill.frequency.value = hz * pitch;
+      bill.Q.value = 3;
+      const level = ctx.createGain();
+      level.gain.value = share;
+      osc.connect(bill).connect(level).connect(rough);
+    }
+    rough.connect(env).connect(place);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+    t += every;
+    every *= 1.1;
+    volume *= 0.82;
+  }
+  return t - at;
+}
+
+// A great blue heron lifting off the marsh: one or two long, hoarse croaks, low
+// and rough, nothing like a songbird.
+export function heron(ctx, out, at, noise) {
+  const place = ctx.createStereoPanner();
+  place.pan.value = rand(-0.7, 0.7);
+  place.connect(out);
+  const pitch = rand(0.9, 1.1);
+  const croaks = Math.round(rand(1, 2));
+  let t = at;
+  for (let i = 0; i < croaks; i++) {
+    const length = rand(0.45, 0.65);
+    const volume = rand(0.1, 0.14) * (i ? 0.7 : 1);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(volume, t + 0.05);
+    env.gain.linearRampToValueAtTime(volume * 0.8, t + length * 0.7);
+    env.gain.linearRampToValueAtTime(0, t + length);
+    const rough = rasp(ctx, t, t + length + 0.02, 42, 0.15);
+    const throat = ctx.createBiquadFilter();
+    throat.type = 'bandpass';
+    throat.frequency.value = 1000 * pitch;
+    throat.Q.value = 0.9;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(165 * pitch, t);
+    osc.frequency.linearRampToValueAtTime(120 * pitch, t + length);
+    osc.connect(throat);
+    // Breath in the voice, so it is hoarse and not a clean buzz.
+    const breath = ctx.createGain();
+    breath.gain.value = 1.6;
+    playNoise(ctx, noise.pink, t, length + 0.02).connect(breath).connect(throat);
+    throat.connect(rough).connect(env).connect(place);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+    t += length + rand(0.25, 0.5);
+  }
+  return t - at;
 }
