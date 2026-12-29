@@ -44,22 +44,24 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <div className="brand">
-          <img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="34" height="34" />
-          <h1>Data Center Tycoon</h1>
-        </div>
-        {state.place && (
-          <>
+        <div className="header-left">
+          <div className="brand">
+            <img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="34" height="34" />
+            <h1>Data Center Tycoon</h1>
+          </div>
+          {state.place && (
             <div className="cash" aria-live="off">
               {/* A new key each earning second restarts the bounce. */}
               <span className="cash-num" key={income > 0 ? state.seconds : 'idle'} data-earning={income > 0 ? '' : undefined}>{money(state.money)}</span>
               <span className="cash-rate">+{money(income)}/s</span>
             </div>
-            <div className="place-chip" title={state.place.populationEstimated ? 'No Census figure for this zip code, so the game is using a placeholder.' : state.place.populationSource}>
-              <strong>{state.place.name}, {state.place.state} {state.place.zip}</strong>
-              <span>{state.place.populationEstimated ? '~' : ''}{count(population)} residents{state.place.populationEstimated ? ' (placeholder)' : ''}</span>
-            </div>
-          </>
+          )}
+        </div>
+        {state.place && (
+          <div className="place-chip" title={state.place.populationEstimated ? 'No Census figure for this zip code, so the game is using a placeholder.' : state.place.populationSource}>
+            <strong>{state.place.name}, {state.place.state} {state.place.zip}</strong>
+            <span>{state.place.populationEstimated ? '~' : ''}{count(population)} residents{state.place.populationEstimated ? ' (placeholder)' : ''}</span>
+          </div>
         )}
         <div className="header-actions">
           {playing && state.centers.length > 0 && (
