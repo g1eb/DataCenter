@@ -39,7 +39,7 @@ export default function AboutDialog({ onClose }) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="about-title">About Build a Data Center</h2>
+        <h2 id="about-title">About to Build a Data Center</h2>
         <p>
           This is satire. You play the executive, the map is your real neighborhood, and the game pays you
           most for building on open land right next to where people live. The panel on the right keeps the
