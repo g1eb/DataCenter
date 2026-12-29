@@ -1,7 +1,10 @@
 import { loopNoise } from './noise.js';
+import { takeTurns } from './turns.js';
 
 // The place before anything is built: wind in the trees, surf, songbirds and gulls.
-// Wind and surf run continuously; bird calls are scheduled a few seconds ahead.
+// Wind and surf run continuously and songbirds chatter over them. Everything else
+// is occasional and takes turns, one sound at a time with a pause after it, so the
+// place never gets crowded.
 
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -96,11 +99,13 @@ function songbird(ctx, out, at) {
 }
 
 // A gull somewhere off toward the water: a few harsh cries that rise fast and sag.
+// Like every sound that takes turns, it returns how long it lasts.
 function gull(ctx, out, at) {
   const pan = rand(-0.9, 0.9);
   const volume = rand(0.03, 0.07);
   const pitch = rand(0.85, 1.15);
   const cries = Math.round(rand(2, 5));
+  let end = at;
   for (let i = 0; i < cries; i++) {
     const t = at + i * rand(0.42, 0.55);
     const length = rand(0.28, 0.4);
@@ -123,31 +128,33 @@ function gull(ctx, out, at) {
     osc.connect(throat).connect(env).connect(place).connect(out);
     osc.start(t);
     osc.stop(t + length + 0.02);
+    end = Math.max(end, t + length);
   }
+  return end - at;
 }
+
+// The occasional sounds, which take turns.
+const OCCASIONAL = [gull];
+const PAUSE = [2.5, 6];     // seconds of nothing but wind and songbirds between two of them
 
 export function createNature(ctx, out, noise) {
   wind(ctx, out, noise);
   surf(ctx, out, noise);
   let nextBird = ctx.currentTime + 0.4;
-  let nextGull = ctx.currentTime + rand(2, 6);
+  const occasional = takeTurns(OCCASIONAL, { first: ctx.currentTime + rand(2, 5), gap: PAUSE });
 
   return {
-    // Queue every bird call due before `until` (in the audio clock's seconds).
+    // Queue every call due before `until` (in the audio clock's seconds).
     // `life` runs from 1, an untouched place, down to 0, where almost nothing sings.
     schedule(until, life = 1) {
       const now = ctx.currentTime;
       const often = Math.max(0.04, life * life);
       nextBird = Math.max(nextBird, now);
-      nextGull = Math.max(nextGull, now);
       while (nextBird < until) {
         songbird(ctx, out, nextBird);
         nextBird += rand(0.5, 2.2) / often;
       }
-      while (nextGull < until) {
-        gull(ctx, out, nextGull);
-        nextGull += rand(7, 16) / often;
-      }
+      occasional.schedule(now, until, often, (sound, at) => sound(ctx, out, at, noise));
     },
   };
 }
