@@ -108,3 +108,14 @@ test('the local home count is the Census figure when there is one', () => {
   assert.equal(impacts(counted).localHomes, 11234);
   assert.equal(impacts(start()).localHomes, Math.round(place.population / 2.5));
 });
+
+test('cashing out can be undone: the same game carries on', () => {
+  let s = start();
+  s = reducer(s, { type: 'place', tierId: 'edge', lng: 0, lat: 0, nature: 'grass', distance: 100 });
+  s = reducer(s, { type: 'tick' });
+  const ended = reducer(s, { type: 'end' });
+  assert.equal(reducer(ended, { type: 'tick' }), ended, 'nothing is earned while the report is up');
+  const resumed = reducer(ended, { type: 'resume' });
+  assert.deepEqual(resumed, s);
+  assert.ok(reducer(resumed, { type: 'tick' }).money > s.money);
+});

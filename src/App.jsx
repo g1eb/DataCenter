@@ -97,7 +97,7 @@ export default function App() {
       </main>
 
       {state.phase === 'intro' && !about && <ZipDialog initialZip={zipFromUrl()} onStart={start} onAbout={() => setAbout(true)} />}
-      {state.phase === 'ended' && !about && <EndDialog state={state} onAgain={() => dispatch({ type: 'reset' })} onAbout={() => setAbout(true)} />}
+      {state.phase === 'ended' && !about && <EndDialog state={state} onResume={() => dispatch({ type: 'resume' })} onAgain={() => dispatch({ type: 'reset' })} onAbout={() => setAbout(true)} />}
       {about && <AboutDialog onClose={() => setAbout(false)} />}
     </div>
   );

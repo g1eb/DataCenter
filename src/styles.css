@@ -58,6 +58,9 @@ a:hover { color: var(--link-hover); }
 .btn-primary:hover { background: #ffca55; }
 .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .btn-primary:disabled { opacity: .6; cursor: progress; }
+.btn-secondary { font: 800 15px var(--body); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 9px 18px; min-height: 44px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.btn-secondary:hover { background: var(--highlight); }
+.btn-secondary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .btn-link { font: 700 15px var(--body); color: var(--link); background: none; border: none; padding: 10px 6px; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .btn-link:hover { color: var(--link-hover); }
 .btn-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--paper-line); background: #fff; color: var(--ink); cursor: pointer; }

@@ -1,7 +1,7 @@
 import { money } from '../game/format.js';
 import { impactRows } from './ImpactPanel.jsx';
 
-export default function EndDialog({ state, onAgain, onAbout }) {
+export default function EndDialog({ state, onResume, onAgain, onAbout }) {
   const { place } = state;
   return (
     <div className="overlay">
@@ -27,7 +27,8 @@ export default function EndDialog({ state, onAgain, onAbout }) {
           only hear about afterwards. Look up your planning commission's agenda, and go.
         </p>
         <div className="dialog-actions">
-          <button className="btn-primary" onClick={onAgain}>Try another zip code</button>
+          <button className="btn-primary" onClick={onResume}>Keep building</button>
+          <button className="btn-secondary" onClick={onAgain}>Try another zip code</button>
           <button className="btn-link" onClick={onAbout}>Read about real proposals</button>
         </div>
       </div>

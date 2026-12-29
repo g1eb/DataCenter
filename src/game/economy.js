@@ -124,6 +124,10 @@ export function reducer(state, action) {
     case 'end':
       return state.phase === 'playing' ? { ...state, phase: 'ended' } : state;
 
+    // Back from the final report to the same game, exactly as it was left.
+    case 'resume':
+      return state.phase === 'ended' ? { ...state, phase: 'playing' } : state;
+
     case 'reset':
       return initialState;
 
