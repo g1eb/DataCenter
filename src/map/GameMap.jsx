@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createInspector, fromScreen, PAD_ASPECT, VIEW } from './classify.js';
+import { createInspector, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -108,7 +108,8 @@ export default function GameMap(props) {
       frame = 0;
       const { active, tier, cost, money: budget, centers, quote } = live.current;
       if (!active || !tier || !pointer || !inspect) return hideGhost();
-      const lngLat = map.unproject(pointer);
+      // The site under the cursor, pulled into line with its neighbours when it is close to them.
+      const lngLat = snapToNeighbours(map.unproject(pointer), tier, centers, TIER_BY_ID);
       if (!ghost || ghost.getElement().dataset.tier !== tier.id) {
         ghost?.remove();
         const el = spriteElement(tier.id, 'dc-ghost');
@@ -169,14 +170,15 @@ export default function GameMap(props) {
     map.on('click', (e) => {
       const { active, tier, cost, money: budget, centers, onPlace } = live.current;
       if (!active || !tier || !inspect) return;
-      const info = inspect(e.lngLat, tier, centers, TIER_BY_ID);
+      const site = snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
+      const info = inspect(site, tier, centers, TIER_BY_ID);
       if (!info.ok || budget + refundFor(centers, info.replaces) < cost) {
         // On touch screens there is no hover, so show why the tap did nothing.
         pointer = e.point;
         scheduleGhost();
         return;
       }
-      onPlace({ tierId: tier.id, lng: e.lngLat.lng, lat: e.lngLat.lat, nature: info.nature, distance: info.distance, replaces: info.replaces });
+      onPlace({ tierId: tier.id, lng: site.lng, lat: site.lat, nature: info.nature, distance: info.distance, replaces: info.replaces });
     });
 
     api.current = { map, syncCenters, scheduleGhost };

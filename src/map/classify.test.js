@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onScreen, fromScreen, padsOverlap, PAD_ASPECT } from './classify.js';
+import { onScreen, fromScreen, padsOverlap, snapToNeighbours, PAD_ASPECT } from './classify.js';
 
 const here = { lng: -118.45, lat: 33.97 };
 const close = (a, b, tolerance = 0.01) => assert.ok(Math.abs(a - b) < tolerance, `${a} is not ${b}`);
@@ -35,4 +35,32 @@ test('a small pad fits against the edge of a big one', () => {
   const reach = big + small;
   assert.equal(padsOverlap(here, big, fromScreen(here, reach * 0.3, reach * 0.7 * PAD_ASPECT), small), false);
   assert.equal(padsOverlap(here, big, fromScreen(here, reach * 0.3, reach * 0.6 * PAD_ASPECT), small), true);
+});
+
+const edge = { radius: 60 };
+const tiers = { edge };
+
+test('a site near a neighbour snaps to share an edge with it', () => {
+  const built = [{ ...here, tierId: 'edge' }];
+  const tidy = fromScreen(here, 60, 60 * PAD_ASPECT);
+  const near = fromScreen(here, 68, 60 * PAD_ASPECT - 9);
+  const snapped = snapToNeighbours(near, edge, built, tiers);
+  const [right, up] = onScreen(tidy, snapped);
+  close(right, 0);
+  close(up, 0);
+  assert.equal(padsOverlap(snapped, 60, here, 60), false);
+});
+
+test('a site far from everything stays under the cursor', () => {
+  const built = [{ ...here, tierId: 'edge' }];
+  const far = fromScreen(here, 400, 130);
+  assert.deepEqual(snapToNeighbours(far, edge, built, tiers), far);
+});
+
+test('a site does not snap onto a spot that is already taken', () => {
+  const second = { ...fromScreen(here, 60, 60 * PAD_ASPECT), tierId: 'edge' };
+  const built = [{ ...here, tierId: 'edge' }, second];
+  const snapped = snapToNeighbours(fromScreen(here, 62, 60 * PAD_ASPECT + 2), edge, built, tiers);
+  // Nowhere free is close enough, so it is left where the cursor is and the overlap check refuses it.
+  assert.equal(padsOverlap(snapped, 60, second, 60), true);
 });

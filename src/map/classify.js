@@ -54,6 +54,35 @@ export function padsOverlap(a, radiusA, b, radiusB) {
   return Math.abs(right) / reach + Math.abs(up) / (reach * PAD_ASPECT) < 0.99;
 }
 
+// How close, as a share of the new facility's radius, the cursor has to be to a
+// tidy spot beside a neighbour before the facility jumps to it.
+const SNAP_WITHIN = 0.45;
+
+// Nudges a building site so it lines up with what is already there. Beside each
+// existing facility there are eight tidy spots: four sharing an edge with it and
+// four touching it corner to corner. If the cursor is near one that is free, the
+// site moves there; otherwise it stays under the cursor.
+export function snapToNeighbours(lngLat, tier, centers, tierById) {
+  let best = null;
+  let bestDistance = tier.radius * SNAP_WITHIN;
+  for (const c of centers) {
+    const reach = tier.radius + tierById[c.tierId].radius;
+    const [right, up] = onScreen(c, lngLat);
+    const rise = reach * PAD_ASPECT;
+    const spots = [[reach / 2, rise / 2], [reach / 2, -rise / 2], [-reach / 2, rise / 2], [-reach / 2, -rise / 2], [reach, 0], [-reach, 0], [0, rise], [0, -rise]];
+    for (const [x, y] of spots) {
+      const distance = Math.hypot(right - x, up - y);
+      if (distance >= bestDistance) continue;
+      const spot = fromScreen(c, x, y);
+      // A spot is only tidy if nothing else is in the way there.
+      if (centers.some((o) => padsOverlap(spot, tier.radius, o, tierById[o.tierId].radius))) continue;
+      best = spot;
+      bestDistance = distance;
+    }
+  }
+  return best || { lng: lngLat.lng, lat: lngLat.lat };
+}
+
 // The reverse: the point that appears `right` and `up` of `a` on screen.
 export function fromScreen(a, right, up) {
   const away = up / SQUASH;
