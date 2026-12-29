@@ -33,22 +33,23 @@ function wind(ctx, out, noise) {
 
 function surf(ctx, out, noise) {
   // The body of the wave: low rumble that swells and falls back every nine seconds or so.
+  // Kept well under the wind and the birds: the sea is in the distance, not at your feet.
   const low = ctx.createBiquadFilter();
   low.type = 'lowpass';
   low.frequency.value = 650;
   const body = ctx.createGain();
-  body.gain.value = 0.26;
+  body.gain.value = 0.12;
   loopNoise(ctx, noise.brown).connect(low).connect(body).connect(out);
-  sway(ctx, body.gain, 0.11, 0.2);
+  sway(ctx, body.gain, 0.11, 0.09);
   sway(ctx, low.frequency, 0.11, 250);
   // The wash as it breaks: hiss on the same cycle.
   const high = ctx.createBiquadFilter();
   high.type = 'highpass';
   high.frequency.value = 2200;
   const wash = ctx.createGain();
-  wash.gain.value = 0.035;
+  wash.gain.value = 0.018;
   loopNoise(ctx, noise.pink).connect(high).connect(wash).connect(out);
-  sway(ctx, wash.gain, 0.11, 0.03);
+  sway(ctx, wash.gain, 0.11, 0.015);
 }
 
 // One whistled note sliding from one pitch to another.
