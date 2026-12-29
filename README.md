@@ -21,17 +21,19 @@ npm test         # game-rule tests
 
 ### Census population
 
-Population comes from the US Census Bureau's American Community Survey, and the
-Census API needs a free key on every request. [Request one](https://api.census.gov/data/key_signup.html),
-then:
+The resident and household counts come from the US Census Bureau's American
+Community Survey, bundled as `public/data/zcta.json` so the game never calls the
+Census while you play. To build or refresh that file:
 
-```sh
-cp .env.example .env.local    # and paste the key in
-```
+1. [Request a free Census API key](https://api.census.gov/data/key_signup.html).
+2. `cp .env.example .env.local` and paste the key in.
+3. `npm run fetch:census` (or `npm run fetch:census -- 2024` for another survey year).
+4. Commit `public/data/zcta.json`.
 
-Without a key the game still runs, on a placeholder population of 25,000 that the
-header labels as such. The key ships in the built JavaScript, so anyone can read
-it; Census keys are free and only rate-limited, but do not reuse one you care about.
+The key is only used by that script; it is not part of the built game. Zip codes
+that are only PO boxes or a single building have no Census area, and until the
+file exists no zip code has one: the game then runs on a placeholder of 25,000
+residents and labels it as such.
 
 ## How it works
 
