@@ -97,18 +97,77 @@ export function fromScreen(a, right, up) {
   return offset(a, right * Math.cos(TURN) + away * Math.sin(TURN), -right * Math.sin(TURN) + away * Math.cos(TURN));
 }
 
-export function createInspector(map) {
+// Remembers where the buildings are, so the distance from a site to the nearest
+// homes can be measured from the map's data, not from what happens to be on
+// screen. Buildings are noted on a coarse grid as the map loads them, and stay
+// noted, so a site is worth the same however the map is panned or zoomed.
+const CELL = 50;                 // metres across one square of the grid
+const OFFSET = 2 ** 20;          // keeps grid coordinates positive so two fit in one number
+
+export function createHomeIndex() {
+  const cells = new Set();
+  let widen = null;              // metres per degree of longitude here, which depends on the latitude
+
+  const column = (lng) => Math.floor((lng * widen) / CELL);
+  const row = (lat) => Math.floor((lat * M_PER_DEG) / CELL);
+  const key = (cx, cy) => (cx + OFFSET) * 2 * OFFSET + (cy + OFFSET);
+
+  return {
+    get size() { return cells.size; },
+    // Start afresh for a new neighbourhood at latitude `lat`.
+    clear(lat) {
+      cells.clear();
+      widen = lat == null ? null : M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+    },
+
+    // Note every corner of every building outline in `features` (GeoJSON polygons).
+    add(features) {
+      for (const f of features) {
+        const g = f.geometry;
+        const outlines = g?.type === 'Polygon' ? [g.coordinates[0]] : g?.type === 'MultiPolygon' ? g.coordinates.map((p) => p[0]) : [];
+        for (const outline of outlines) {
+          for (const [lng, lat] of outline || []) {
+            widen ??= M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+            cells.add(key(column(lng), row(lat)));
+          }
+        }
+      }
+    },
+
+    // Metres from `lngLat` to the nearest noted building, or null if none is within `reach`.
+    nearest(lngLat, reach) {
+      if (!cells.size) return null;
+      const x = (lngLat.lng * widen) / CELL, y = (lngLat.lat * M_PER_DEG) / CELL;     // in squares
+      const cx = Math.floor(x), cy = Math.floor(y);
+      let best = Infinity;
+      // Search outward one ring of squares at a time, stopping once no farther ring could be closer.
+      for (let r = 0; r <= Math.ceil(reach / CELL) && (r - 1) * CELL < best; r++) {
+        for (let dx = -r; dx <= r; dx++) {
+          for (let dy = -r; dy <= r; dy++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            if (!cells.has(key(cx + dx, cy + dy))) continue;
+            best = Math.min(best, Math.hypot(cx + dx + 0.5 - x, cy + dy + 0.5 - y) * CELL);
+          }
+        }
+      }
+      return best <= reach ? best : null;
+    },
+  };
+}
+
+// `homes` is a createHomeIndex() that the caller keeps filled from the map's data.
+export function createInspector(map, homes) {
   const present = (ids) => ids.filter((id) => map.getLayer(id));
   const populated = present(POPULATED);
   const all = present([...POPULATED, ...WATER, ...Object.keys(NATURE_LAYERS)]);
   const canvas = map.getCanvas();
 
-  const onScreen = (p) => p.x >= 0 && p.y >= 0 && p.x <= canvas.clientWidth && p.y <= canvas.clientHeight;
+  const inView = (p) => p.x >= 0 && p.y >= 0 && p.x <= canvas.clientWidth && p.y <= canvas.clientHeight;
 
   // 'populated' | 'water' | a nature kind | 'open', or null when off screen.
   function kindAt(lngLat) {
     const p = map.project(lngLat);
-    if (!onScreen(p)) return null;
+    if (!inView(p)) return null;
     const ids = new Set(map.queryRenderedFeatures(p, { layers: all }).map((f) => f.layer.id));
     if (populated.some((id) => ids.has(id))) return 'populated';
     if (WATER.some((id) => ids.has(id))) return 'water';
@@ -117,11 +176,13 @@ export function createInspector(map) {
   }
 
   function nearestHomes(lngLat) {
+    if (homes?.size) return homes.nearest(lngLat, RINGS[RINGS.length - 1]);
+    // Before any building data has been noted, fall back to probing what is drawn on screen.
     for (const r of RINGS) {
       for (let i = 0; i < DIRECTIONS; i++) {
         const a = (i / DIRECTIONS) * 2 * Math.PI;
         const p = map.project(offset(lngLat, Math.cos(a) * r, Math.sin(a) * r));
-        if (onScreen(p) && map.queryRenderedFeatures(p, { layers: populated }).length) return r;
+        if (inView(p) && map.queryRenderedFeatures(p, { layers: populated }).length) return r;
       }
     }
     return null;

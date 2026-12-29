@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createInspector, drawOrder, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
+import { createHomeIndex, createInspector, drawOrder, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -95,6 +95,8 @@ export default function GameMap(props) {
 
     const placed = new Map();     // center id -> Marker
     let inspect = null;
+    const homes = createHomeIndex();
+    let unread = true;            // map data has arrived that the index has not seen yet
     let ghost = null;
     let ghostLabel = null;
     let pointer = null;
@@ -165,7 +167,16 @@ export default function GameMap(props) {
     };
 
     map.on('style.load', () => {
-      inspect = createInspector(map);
+      inspect = createInspector(map, homes);
+      scheduleGhost();
+    });
+
+    // Note the buildings in each batch of map data once it has finished loading.
+    map.on('sourcedata', (e) => { if (e.sourceId === 'openmaptiles' && e.tile) unread = true; });
+    map.on('idle', () => {
+      if (!unread) return;
+      unread = false;
+      homes.add(map.querySourceFeatures('openmaptiles', { sourceLayer: 'building' }));
       scheduleGhost();
     });
 
@@ -187,7 +198,16 @@ export default function GameMap(props) {
       onPlace({ tierId: tier.id, lng: site.lng, lat: site.lat, nature: info.nature, distance: info.distance, replaces: info.replaces });
     });
 
-    api.current = { map, syncCenters, scheduleGhost };
+    // The grid of noted buildings is laid out for one neighbourhood. For a new one,
+    // empty it and read the loaded map data again, even if the map does not move.
+    const moveTo = (place) => {
+      homes.clear(place.lat);
+      unread = true;
+      map.flyTo({ center: [place.lng, place.lat], zoom: 14.5, speed: 1.4 });
+      map.triggerRepaint();
+    };
+
+    api.current = { map, syncCenters, scheduleGhost, moveTo };
     return () => {
       cancelAnimationFrame(frame);
       api.current = null;
@@ -198,7 +218,7 @@ export default function GameMap(props) {
   const { place, centers, tier, active, money: budget } = props;
 
   useEffect(() => {
-    if (place) api.current?.map.flyTo({ center: [place.lng, place.lat], zoom: 14.5, speed: 1.4 });
+    if (place) api.current?.moveTo(place);
   }, [place?.zip]);
 
   useEffect(() => {

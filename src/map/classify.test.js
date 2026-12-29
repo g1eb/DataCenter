@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onScreen, fromScreen, padsOverlap, snapToNeighbours, drawOrder, PAD_ASPECT } from './classify.js';
+import { onScreen, fromScreen, offset, padsOverlap, snapToNeighbours, drawOrder, createHomeIndex, PAD_ASPECT } from './classify.js';
 
 const here = { lng: -118.45, lat: 33.97 };
 const close = (a, b, tolerance = 0.01) => assert.ok(Math.abs(a - b) < tolerance, `${a} is not ${b}`);
@@ -75,4 +75,29 @@ test('facilities are drawn back to front, whatever order they were built in', ()
   ];
   assert.deepEqual(drawOrder(built), [4, 3, 2, 1]);
   assert.deepEqual(drawOrder([]), []);
+});
+
+const building = (at) => {
+  const corners = [offset(at, 0, 0), offset(at, 12, 0), offset(at, 12, 9), offset(at, 0, 9), offset(at, 0, 0)];
+  return { geometry: { type: 'Polygon', coordinates: [corners.map((c) => [c.lng, c.lat])] } };
+};
+
+test('the distance to homes is measured to the nearest building in the map data', () => {
+  const homes = createHomeIndex();
+  assert.equal(homes.nearest(here, 1600), null, 'nothing known yet');
+  homes.add([building(offset(here, 400, 0)), building(offset(here, 0, -900)), building(offset(here, 3000, 0))]);
+  close(homes.nearest(here, 1600), 400, 60);                        // within a grid square or so
+  close(homes.nearest(offset(here, 0, -700), 1600), 200, 60);
+  close(homes.nearest(offset(here, 400, 5), 1600), 0, 60);
+  assert.equal(homes.nearest(offset(here, -1500, 1500), 1600), null, 'too far from all of them');
+});
+
+test('a site is worth the same once more of the map has loaded around it', () => {
+  const homes = createHomeIndex();
+  homes.add([building(offset(here, 300, 100))]);
+  const before = homes.nearest(here, 1600);
+  homes.add([building(offset(here, 300, 100)), building(offset(here, 1200, -800)), { geometry: { type: 'MultiPolygon', coordinates: [building(offset(here, -1400, 0)).geometry.coordinates] } }]);
+  assert.equal(homes.nearest(here, 1600), before);
+  homes.clear();
+  assert.equal(homes.size, 0);
 });
