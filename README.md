@@ -23,6 +23,28 @@ npm run build    # production build in dist/
 npm test         # game-rule tests
 ```
 
+## Deploying
+
+The site is published with GitHub Pages from the `gh-pages` branch:
+
+```sh
+npm run deploy   # builds, then pushes dist/ to the gh-pages branch
+```
+
+The first run creates the `gh-pages` branch; there is nothing to set up by hand
+in git. Each run replaces the branch with the new build, so nothing on it should
+be edited directly. `public/CNAME` travels with every build and tells GitHub Pages
+the site lives at `data-center.build`, and `public/404.html` is the page shown for
+any address that does not exist.
+
+One-time setup on GitHub and at the domain registrar:
+
+1. Repository **Settings → Pages**: source "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
+2. DNS for `data-center.build`: the `A` records GitHub lists for an apex domain,
+   and a `CNAME` record for `www` pointing at `g1eb.github.io`. The current addresses are in
+   [GitHub's custom domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+3. Back in **Settings → Pages**, tick "Enforce HTTPS" once the certificate is issued.
+
 ### Census population
 
 The resident and household counts come from the US Census Bureau's American
