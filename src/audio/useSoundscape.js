@@ -15,7 +15,8 @@ const saveMuted = (muted) => {
 // Runs the game's soundscape. Browsers only allow sound after the player has
 // clicked or typed, so nothing starts until the first interaction.
 //   megawatts   total power of everything built, which sets how much hum there is
-//   built       { id, size } of the newest facility; a new id plays the construction sound
+//   built       { id, size, leaving } of the newest facility; a new id plays the
+//               construction sound, then the neighbors it drives out leaving
 // Returns { muted, toggleMuted } for a sound on/off button.
 export function useSoundscape({ megawatts, built }) {
   const audio = useRef(null);     // { ctx, sound } once unlocked
@@ -69,7 +70,7 @@ export function useSoundscape({ megawatts, built }) {
 
   const lastBuilt = useRef(built?.id);
   useEffect(() => {
-    if (built && built.id !== lastBuilt.current) audio.current?.sound.build(built.size);
+    if (built && built.id !== lastBuilt.current) audio.current?.sound.build(built.size, built.leaving);
     lastBuilt.current = built?.id;
   }, [built?.id]);
 

@@ -20,7 +20,7 @@ export default function App() {
   const [about, setAbout] = useState(false);
   const playing = state.phase === 'playing';
   const newest = state.centers.at(-1);
-  const { muted, toggleMuted } = useSoundscape({ megawatts: state.mw, built: newest && { id: newest.id, size: TIERS.indexOf(TIER_BY_ID[newest.tierId]) } });
+  const { muted, toggleMuted } = useSoundscape({ megawatts: state.mw, built: newest && { id: newest.id, size: TIERS.indexOf(TIER_BY_ID[newest.tierId]), leaving: newest.exodus } });
 
   // One game tick a second.
   useEffect(() => {

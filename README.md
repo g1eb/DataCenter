@@ -51,7 +51,8 @@ residents and labels it as such.
 - **Sound** (`src/audio/`): everything is generated in the browser with the Web
   Audio API; there are no audio files. Wind, surf, songbirds and gulls play until
   you build. Each megawatt adds transformer hum and fan roar and takes birdsong
-  away, and placing a facility plays a whoosh, a thud and a reversing truck.
+  away, with equipment alarms beeping more often. Placing a facility plays a
+  whoosh, a thud and reversing trucks, then the neighbors' cars driving off.
 - **Sprites** (`src/map/sprites.js`): flat pastel isometric SVG, generated in code.
 
 ## Next

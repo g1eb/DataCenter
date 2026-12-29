@@ -2,6 +2,7 @@ import { noiseBuffers } from './noise.js';
 import { createNature } from './nature.js';
 import { createIndustry } from './industry.js';
 import { playConstruction } from './construction.js';
+import { playDeparture } from './leaving.js';
 
 const FULL_LOAD = 3000;     // megawatts at which nature is all but gone
 const VOLUME = 0.7;
@@ -51,9 +52,13 @@ export function createSoundscape(ctx) {
       master.gain.setTargetAtTime(muted ? 0 : VOLUME, ctx.currentTime, 0.05);
     },
 
-    // A facility was placed. `size` is its rank, 0 (smallest) to 4.
-    build(size, at) {
+    // A facility was placed. `size` is its rank, 0 (smallest) to 4; `leaving` is
+    // how many neighbors it will drive out.
+    build(size, leaving = 0, at = ctx.currentTime) {
       playConstruction(ctx, effects, noise, size, at);
+      // One car for a handful of people, up to four when thousands go.
+      const cars = leaving > 0 ? Math.min(4, 1 + Math.floor(Math.log10(leaving))) : 0;
+      playDeparture(ctx, effects, noise, cars, at + 2);
     },
 
     // Set the mix for the megawatts built so far: more hum, less of everything else.
