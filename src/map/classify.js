@@ -43,6 +43,25 @@ export function metresPerPixel(zoom, lat) {
   return (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
 }
 
+// The map is always shown from this one angle, and the facilities are drawn to
+// match it, so "left of" and "in front of" mean the same thing everywhere.
+export const VIEW = { bearing: -20, pitch: 35 };
+const TURN = (VIEW.bearing * Math.PI) / 180;
+const SQUASH = Math.cos((VIEW.pitch * Math.PI) / 180);     // how much the tilt flattens distance up the screen
+
+// Where `b` appears relative to `a` on screen: [right, up], in metres at ground scale.
+export function onScreen(a, b) {
+  const east = (b.lng - a.lng) * M_PER_DEG * Math.cos((a.lat * Math.PI) / 180);
+  const north = (b.lat - a.lat) * M_PER_DEG;
+  return [east * Math.cos(TURN) - north * Math.sin(TURN), (east * Math.sin(TURN) + north * Math.cos(TURN)) * SQUASH];
+}
+
+// The reverse: the point that appears `right` and `up` of `a` on screen.
+export function fromScreen(a, right, up) {
+  const away = up / SQUASH;
+  return offset(a, right * Math.cos(TURN) + away * Math.sin(TURN), -right * Math.sin(TURN) + away * Math.cos(TURN));
+}
+
 export function createInspector(map) {
   const present = (ids) => ids.filter((id) => map.getLayer(id));
   const populated = present(POPULATED);

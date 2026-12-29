@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TIER_BY_ID, NATURE } from '../game/tiers.js';
 import { money, distance, count } from '../game/format.js';
 import { sprite, PAD_WIDTH } from './sprites.js';
-import { createInspector, metresPerPixel } from './classify.js';
+import { createInspector, metresPerPixel, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
@@ -67,13 +67,19 @@ export default function GameMap(props) {
       container: container.current,
       style: STYLE_URL,
       ...START_VIEW,
-      pitch: 35,
-      bearing: -20,
+      // One fixed angle: the facilities are drawn for it, so the map may pan and zoom but not turn or tilt.
+      pitch: VIEW.pitch,
+      bearing: VIEW.bearing,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
       minZoom: 13,          // buildings are only in the tiles from here in, and they decide where you can build
       maxZoom: 17,
       attributionControl: { compact: true },
     });
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
     const placed = new Map();     // center id -> Marker
     let inspect = null;
