@@ -14,8 +14,8 @@ export function impactRows(state) {
 
 export default function ImpactPanel({ state }) {
   return (
-    <aside className="impact" aria-label="Externalities">
-      <h2>Externalities</h2>
+    <aside className="impact" aria-label="Consequences">
+      <h2>Consequences</h2>
       <p className="impact-sub">Not on your balance sheet</p>
       <dl>
         {impactRows(state).map((row) => (

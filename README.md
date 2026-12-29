@@ -46,7 +46,7 @@ residents and labels it as such.
   up with the zip code's population and with how close the site is to homes.
   Each purchase of a tier raises its price by 15%; bigger tiers unlock as your
   budget grows.
-- **Externalities** (`src/game/tiers.js`): wildlife, water, power and residents
+- **Consequences** (`src/game/tiers.js`): wildlife, water, power and residents
   leaving. The per-megawatt constants are rough public ballparks, not measurements.
 - **Sound** (`src/audio/`): everything is generated in the browser with the Web
   Audio API; there are no audio files. Wind, surf, songbirds and gulls play until
