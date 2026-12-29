@@ -1,7 +1,7 @@
 {
-  "name": "Data Center Tycoon",
-  "short_name": "DC Tycoon",
-  "description": "A satirical tycoon game about what data centers cost the places they are built in.",
+  "name": "Build a Data Center",
+  "short_name": "Build a DC",
+  "description": "A satirical game about what data centers cost the places they are built in.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#f3e8d5",
