@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import GameMap from './map/GameMap.jsx';
+import ZipDialog from './components/ZipDialog.jsx';
+import AboutDialog from './components/AboutDialog.jsx';
+import BuildBar from './components/BuildBar.jsx';
+import ImpactPanel from './components/ImpactPanel.jsx';
+import EndDialog from './components/EndDialog.jsx';
+import { reducer, initialState, costOf, incomeFor, incomePerSecond } from './game/economy.js';
+import { TIER_BY_ID } from './game/tiers.js';
+import { money, count } from './game/format.js';
+
+const zipFromUrl = () => {
+  const zip = new URLSearchParams(window.location.search).get('zip') || '';
+  return /^\d{5}$/.test(zip) ? zip : '';
+};
+
+export default function App() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const [about, setAbout] = useState(false);
+  const playing = state.phase === 'playing';
+
+  // One game tick a second.
+  useEffect(() => {
+    if (!playing) return undefined;
+    const timer = setInterval(() => dispatch({ type: 'tick' }), 1000);
+    return () => clearInterval(timer);
+  }, [playing]);
+
+  const start = useCallback((place) => {
+    // Keep the zip code in the address so a game can be shared as a link.
+    window.history.replaceState(null, '', `?zip=${place.zip}`);
+    dispatch({ type: 'start', place });
+  }, []);
+
+  const tier = TIER_BY_ID[state.selected];
+  const population = state.place?.population || 0;
+  const quote = useCallback((t, metres) => incomeFor(t, population, metres), [population]);
+  const onPlace = useCallback((site) => dispatch({ type: 'place', ...site }), []);
+  const income = incomePerSecond(state);
+
+  return (
+    <div className="app">
+      <header className="header">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          <h1>Data Center Tycoon</h1>
+        </div>
+        {state.place && (
+          <>
+            <div className="cash" aria-live="off">
+              <span className="cash-num">{money(state.money)}</span>
+              <span className="cash-rate">+{money(income)}/s</span>
+            </div>
+            <div className="place-chip" title={state.place.populationEstimated ? 'Placeholder population: add a Census API key to .env.local for the real figure.' : 'US Census Bureau, American Community Survey'}>
+              <strong>{state.place.name}, {state.place.state} {state.place.zip}</strong>
+              <span>{state.place.populationEstimated ? '~' : ''}{count(population)} residents{state.place.populationEstimated ? ' (placeholder)' : ''}</span>
+            </div>
+          </>
+        )}
+        <div className="header-actions">
+          {playing && state.centers.length > 0 && (
+            <button className="btn-primary" onClick={() => dispatch({ type: 'end' })}>Cash out</button>
+          )}
+          <button className="btn-link" onClick={() => setAbout(true)}>About</button>
+        </div>
+      </header>
+
+      <main className="main">
+        <GameMap
+          place={state.place}
+          active={playing}
+          tier={tier}
+          cost={costOf(tier, state.counts[tier.id] || 0)}
+          money={state.money}
+          centers={state.centers}
+          quote={quote}
+          onPlace={onPlace}
+        />
+        {state.place && <ImpactPanel state={state} />}
+        {playing && <BuildBar state={state} onSelect={(tierId) => dispatch({ type: 'select', tierId })} />}
+      </main>
+
+      {state.phase === 'intro' && !about && <ZipDialog initialZip={zipFromUrl()} onStart={start} onAbout={() => setAbout(true)} />}
+      {state.phase === 'ended' && !about && <EndDialog state={state} onAgain={() => dispatch({ type: 'reset' })} onAbout={() => setAbout(true)} />}
+      {about && <AboutDialog onClose={() => setAbout(false)} />}
+    </div>
+  );
+}
