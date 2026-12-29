@@ -1,16 +1,29 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createSoundscape } from './soundscape.js';
 
 const LOOKAHEAD = 3;      // seconds of bird calls kept queued
+const MUTED_KEY = 'dct-muted';
+
+// The player's choice is remembered between visits where the browser allows it.
+const savedMuted = () => {
+  try { return localStorage.getItem(MUTED_KEY) === '1'; } catch { return false; }
+};
+const saveMuted = (muted) => {
+  try { localStorage.setItem(MUTED_KEY, muted ? '1' : '0'); } catch { /* private browsing: not remembered */ }
+};
 
 // Runs the game's soundscape. Browsers only allow sound after the player has
 // clicked or typed, so nothing starts until the first interaction.
 //   megawatts   total power of everything built, which sets how much hum there is
 //   built       { id, size } of the newest facility; a new id plays the construction sound
+// Returns { muted, toggleMuted } for a sound on/off button.
 export function useSoundscape({ megawatts, built }) {
   const audio = useRef(null);     // { ctx, sound } once unlocked
   const load = useRef(megawatts);
   load.current = megawatts;
+  const [muted, setMuted] = useState(savedMuted);
+  const quiet = useRef(muted);
+  quiet.current = muted;
 
   useEffect(() => {
     let timer;
@@ -23,6 +36,7 @@ export function useSoundscape({ megawatts, built }) {
         const ctx = new AudioContext();
         audio.current = { ctx, sound: createSoundscape(ctx) };
         audio.current.sound.setLoad(load.current, true);
+        audio.current.sound.setMuted(quiet.current);
         pump();
         timer = setInterval(pump, 1000);
       }
@@ -49,4 +63,14 @@ export function useSoundscape({ megawatts, built }) {
     if (built && built.id !== lastBuilt.current) audio.current?.sound.build(built.size);
     lastBuilt.current = built?.id;
   }, [built?.id]);
+
+  const toggleMuted = useCallback(() => {
+    setMuted((was) => {
+      saveMuted(!was);
+      audio.current?.sound.setMuted(!was);
+      return !was;
+    });
+  }, []);
+
+  return { muted, toggleMuted };
 }

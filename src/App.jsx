@@ -20,7 +20,7 @@ export default function App() {
   const [about, setAbout] = useState(false);
   const playing = state.phase === 'playing';
   const newest = state.centers.at(-1);
-  useSoundscape({ megawatts: state.mw, built: newest && { id: newest.id, size: TIERS.indexOf(TIER_BY_ID[newest.tierId]) } });
+  const { muted, toggleMuted } = useSoundscape({ megawatts: state.mw, built: newest && { id: newest.id, size: TIERS.indexOf(TIER_BY_ID[newest.tierId]) } });
 
   // One game tick a second.
   useEffect(() => {
@@ -65,6 +65,14 @@ export default function App() {
           {playing && state.centers.length > 0 && (
             <button className="btn-primary" onClick={() => dispatch({ type: 'end' })}>Cash out</button>
           )}
+          <button className="btn-icon" onClick={toggleMuted} aria-pressed={!muted} aria-label="Sound" title={muted ? 'Turn sound on' : 'Turn sound off'}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+              {muted
+                ? <path d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                : <path d="M15 9a4.2 4.2 0 0 1 0 6m2.6-8.6a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+            </svg>
+          </button>
           <button className="btn-link" onClick={() => setAbout(true)}>About</button>
         </div>
       </header>

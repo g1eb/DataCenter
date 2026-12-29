@@ -4,6 +4,7 @@ import { createIndustry } from './industry.js';
 import { playConstruction } from './construction.js';
 
 const FULL_LOAD = 3000;     // megawatts at which nature is all but gone
+const VOLUME = 0.7;
 const FADE = 1.2;           // seconds a change in the mix takes to settle
 
 // 0 with nothing built, rising quickly at first and levelling off: the first
@@ -21,7 +22,7 @@ export function createSoundscape(ctx) {
   const limiter = ctx.createDynamicsCompressor();
   limiter.connect(ctx.destination);
   const master = ctx.createGain();
-  master.gain.value = 0.7;
+  master.gain.value = VOLUME;
   master.connect(limiter);
 
   const natureBus = ctx.createGain();
@@ -43,6 +44,10 @@ export function createSoundscape(ctx) {
     // second with a time a few seconds ahead of ctx.currentTime.
     schedule(until) {
       nature.schedule(until, life);
+    },
+
+    setMuted(muted) {
+      master.gain.setTargetAtTime(muted ? 0 : VOLUME, ctx.currentTime, 0.05);
     },
 
     // A facility was placed. `size` is its rank, 0 (smallest) to 4.
