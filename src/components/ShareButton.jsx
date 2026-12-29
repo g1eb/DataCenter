@@ -31,7 +31,7 @@ export default function ShareButton({ place }) {
   const [note, setNote] = useState('');
   const timer = useRef(null);
   const sharing = canShare();
-  const where = place ? `this game in ${place.name}` : 'Data Center Tycoon';
+  const where = place ? `this game in ${place.name}` : 'Build a Data Center';
   const label = sharing ? `Share the link to ${where}` : `Copy the link to ${where}`;
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -46,7 +46,7 @@ export default function ShareButton({ place }) {
     const url = linkTo(place?.zip);
     if (sharing) {
       try {
-        await navigator.share({ title: 'Data Center Tycoon', text: place ? `What would a data center cost ${place.name}?` : undefined, url });
+        await navigator.share({ title: 'Build a Data Center', text: place ? `What would a data center cost ${place.name}?` : undefined, url });
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;     // the player closed the sheet
