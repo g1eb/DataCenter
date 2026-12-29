@@ -263,13 +263,11 @@ export default function GameMap(props) {
       if (!active || !tier || !inspect) return;
       const touch = fromTouch();
       if (touch && !(chosen && confirms(e))) {
-        // First tap, or a tap somewhere else: pick this site, and bring it to the
-        // middle of the map that shows above the build bar, where its tooltip has room.
+        // First tap, or a tap somewhere else: pick this site. The map stays where it is;
+        // the tooltip moves itself to stay in view.
         chosen = snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
         pointer = null;
         scheduleGhost();
-        const bar = document.querySelector('.build-bar')?.getBoundingClientRect();
-        map.easeTo({ center: chosen, offset: [0, bar ? -bar.height / 2 : 0], duration: 450 });
         return;
       }
       const site = touch ? chosen : snapToNeighbours(e.lngLat, tier, centers, TIER_BY_ID);
