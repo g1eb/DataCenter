@@ -71,9 +71,28 @@ function sizeElement(el, map, lngLat) {
   ring.style.height = `${2 * radiusPx * PAD_ASPECT}px`;
   ring.style.left = `${-radiusPx}px`;
   ring.style.top = `${-radiusPx * PAD_ASPECT}px`;
-  // The tooltip hangs just below the pad's front corner, clear of the facility itself.
+  // Where a tooltip can go: just below the pad's front corner, or just above the rooftops.
+  el.dataset.below = radiusPx * PAD_ASPECT + 10;
+  el.dataset.above = (art.minY - 50) * scale - 8;
+}
+
+// Places the tooltip under the facility and centred on it, then nudges it back
+// inside the map if that would run it off an edge: sideways near the left or
+// right, and up above the facility when there is no room left below.
+function fitLabel(el, map, lngLat) {
   const tip = el.querySelector('.dc-label');
-  if (tip) tip.style.top = `${radiusPx * PAD_ASPECT + 10}px`;
+  if (!tip) return;
+  const edge = 8;
+  const box = map.getContainer().getBoundingClientRect();
+  const at = map.project(lngLat);
+  const width = tip.offsetWidth, height = tip.offsetHeight;
+  const left = Math.min(Math.max(at.x - width / 2, edge), Math.max(edge, box.width - edge - width));
+  tip.style.transform = `translateX(${left - at.x}px)`;
+  // The build bar lies over the bottom of the map, so the room below ends where it starts.
+  const bar = document.querySelector('.build-bar')?.getBoundingClientRect();
+  const floor = (bar ? bar.top - box.top : box.height) - edge;
+  const below = Number(el.dataset.below), above = Number(el.dataset.above);
+  tip.style.top = `${at.y + below + height > floor ? above - height : below}px`;
 }
 
 // Props:
@@ -163,6 +182,7 @@ export default function GameMap(props) {
         const swap = info.replaces.length ? `Replaces ${info.replaces.length} smaller · ${money(refund)} back` : null;
         label(ghostLabel, `+${money(quote(tier, info.distance))}/s`, why, swap);
       }
+      fitLabel(el, map, lngLat);
     };
 
     const scheduleGhost = () => { if (!frame) frame = requestAnimationFrame(refreshGhost); };
