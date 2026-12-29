@@ -104,9 +104,12 @@ function fitLabel(tip, el, map, lngLat) {
   const bar = document.querySelector('.build-bar')?.getBoundingClientRect();
   const floor = (bar ? bar.top - box.top : box.height) - edge;
   const below = at.y + Number(el.dataset.below), above = at.y + Number(el.dataset.above) - height;
-  const top = below + height > floor && above >= edge ? above : Math.min(below, box.height - edge - height);
+  // Above, it may rise over the header as far as the top of the screen: on a short
+  // screen, such as a phone held sideways, there is nowhere else for it to go.
+  const ceiling = edge - box.top;
+  const top = below + height > floor && above >= ceiling ? above : Math.min(below, box.height - edge - height);
   tip.style.left = `${left}px`;
-  tip.style.top = `${Math.max(edge, top)}px`;
+  tip.style.top = `${Math.max(ceiling, top)}px`;
 }
 
 // Props:

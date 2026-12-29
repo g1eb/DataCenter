@@ -160,7 +160,7 @@ a:hover { color: var(--link-hover); }
 /* The tooltip for the site under the cursor. It is laid over the map, above the panels and the
    build bar, and its place is set in code to keep it on screen. */
 .dc-label[data-state='hidden'] { display: none; }
-.dc-label { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: max-content; max-width: min(420px, calc(100vw - 16px)); box-sizing: border-box; text-align: center; white-space: normal; padding: 6px 14px; font: 800 14px var(--body); color: #fff; background: var(--ink); border-radius: 16px; }
+.dc-label { position: absolute; left: 0; top: 0; z-index: 5; /* over the header too */ pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: max-content; max-width: min(420px, calc(100vw - 16px)); box-sizing: border-box; text-align: center; white-space: normal; padding: 6px 14px; font: 800 14px var(--body); color: #fff; background: var(--ink); border-radius: 16px; }
 .dc-label[data-state='bad'] { background: var(--bad); }
 /* A site that can be built: a paper card with what it pays in the header's gold. */
 .dc-label[data-state='ok'] { padding: 5px 16px 8px; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font-size: 13.5px; }
