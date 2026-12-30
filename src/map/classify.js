@@ -34,9 +34,9 @@ export function offset(lngLat, east, north) {
 // The turn was picked by eye against Manhattan's street grid, whose avenues run
 // 29 degrees east of north. At this tilt a pad is not quite square on the
 // ground, so it cannot sit flush with both the avenues and the cross streets:
-// one pair of its sides runs about 2 degrees off the avenues, the other about
-// 18 degrees off the cross streets.
-export const VIEW = { bearing: -24, pitch: 35 };
+// one pair of its sides runs about 1 degree off the avenues, the other about
+// 19 degrees off the cross streets.
+export const VIEW = { bearing: -25, pitch: 35 };
 const TURN = (VIEW.bearing * Math.PI) / 180;
 const SQUASH = Math.cos((VIEW.pitch * Math.PI) / 180);     // how much the tilt flattens distance up the screen
 
