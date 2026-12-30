@@ -31,12 +31,11 @@ export function offset(lngLat, east, north) {
 // The map is always shown from this one angle, and the facilities are drawn to
 // match it, so "left of" and "in front of" mean the same thing everywhere.
 //
-// The tilt is the true isometric one, the angle the facilities themselves are
-// drawn from, so a pad is a square on the ground with its corners pointing up,
-// down, left and right on screen. The turn puts that square's sides along
-// Manhattan's street grid, whose avenues run 29 degrees east of north: pads
-// there sit flush with the blocks and with the edges of Central Park.
-export const VIEW = { bearing: -16, pitch: (Math.atan(Math.SQRT2) * 180) / Math.PI };   // 54.74 degrees
+// The turn puts one pair of a pad's sides along Manhattan's avenues, which run
+// 29 degrees east of north, so pads there sit flush with the long edges of the
+// blocks and of Central Park. At this tilt a pad is not quite square on the
+// ground, so its other pair of sides is about 20 degrees off the cross streets.
+export const VIEW = { bearing: -25.8, pitch: 35 };
 const TURN = (VIEW.bearing * Math.PI) / 180;
 const SQUASH = Math.cos((VIEW.pitch * Math.PI) / 180);     // how much the tilt flattens distance up the screen
 
