@@ -133,12 +133,19 @@ a:hover { color: var(--link-hover); }
 
 /* ---- Facilities on the map. MapLibre moves the .dc element itself, so only its children animate. */
 
+/* MapLibre asks the browser to keep every marker as a ready-made picture, so that moving it is
+   cheap. A browser may then go on stretching the picture it made when the facility first
+   appeared, however far the map is zoomed in afterwards, and the facility turns fuzzy. These
+   are redrawn at a new size on every zoom anyway, so opt out. */
+.dc.maplibregl-marker { will-change: auto; }
 .dc { width: 0; height: 0; pointer-events: none; }
 .dc-art, .dc-ring { position: absolute; }
 .dc-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .dc-ring { overflow: visible; }
 .dc-ring polygon { fill: transparent; stroke: transparent; stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.dc-built .dc-art { transform-origin: 50% 80%; animation: dc-pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+/* The pop ends at the facility's own size and opacity, so nothing needs to be held once it is
+   over. Holding it would keep the artwork as a picture made at the size it was built at. */
+.dc-built .dc-art { transform-origin: 50% 80%; animation: dc-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes dc-pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 .dc-led { animation: dc-blink 1.4s steps(2, jump-none) infinite; }
