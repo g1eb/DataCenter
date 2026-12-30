@@ -36,7 +36,7 @@ export function offset(lngLat, east, north) {
 // ground, so it cannot sit flush with both the avenues and the cross streets:
 // one pair of its sides runs about 1 degree off the avenues, the other about
 // 19 degrees off the cross streets.
-export const VIEW = { bearing: -25, pitch: 35 };
+export const VIEW = { bearing: -25.5, pitch: 35 };
 const TURN = (VIEW.bearing * Math.PI) / 180;
 const SQUASH = Math.cos((VIEW.pitch * Math.PI) / 180);     // how much the tilt flattens distance up the screen
 
