@@ -8,8 +8,9 @@ import { sprite, PAD_WIDTH } from './sprites.js';
 import { createHomeIndex, createInspector, drawOrder, facilityAt, fromScreen, snapToNeighbours, PAD_ASPECT, VIEW } from './classify.js';
 
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
-// Beverly Hills 90210, the default zip code, until the player picks their own.
-const START_VIEW = { center: [-118.4065, 34.0901], zoom: 14.5 };
+// Manhattan's Upper West Side, 10024, beside Central Park: the default zip code,
+// until the player picks their own.
+const START_VIEW = { center: [-73.9764, 40.7864], zoom: 14.5 };
 // A new neighbourhood nearer than this is glided to. Anything further is cut to:
 // the map cannot zoom out to cross the distance quickly, so a glide from New York
 // to Los Angeles would crawl over every street in between.

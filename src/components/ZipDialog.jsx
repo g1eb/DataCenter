@@ -7,7 +7,7 @@ const ERRORS = {
 };
 
 // Shown greyed out in the empty field as an example; the map starts there too.
-export const DEFAULT_ZIP = '90210';
+export const DEFAULT_ZIP = '10024';
 
 export default function ZipDialog({ initialZip = '', onStart, onAbout }) {
   const [zip, setZip] = useState(initialZip);
