@@ -10,6 +10,10 @@ import { createHomeIndex, createInspector, drawOrder, facilityAt, fromScreen, sn
 const STYLE_URL = `${import.meta.env.BASE_URL}styles/pastel-tycoon.json`;
 // Beverly Hills 90210, the default zip code, until the player picks their own.
 const START_VIEW = { center: [-118.4065, 34.0901], zoom: 14.5 };
+// A new neighbourhood nearer than this is glided to. Anything further is cut to:
+// the map cannot zoom out to cross the distance quickly, so a glide from New York
+// to Los Angeles would crawl over every street in between.
+const GLIDE_WITHIN = 5000;      // metres
 
 const REFUSALS = {
   populated: 'Voters live here. Too expensive.',
@@ -344,7 +348,10 @@ export default function GameMap(props) {
       chosen = null;
       homes.clear(place.lat);
       unread = true;
-      map.flyTo({ center: [place.lng, place.lat], zoom: 14.5, speed: 1.4 });
+      const view = { center: [place.lng, place.lat], zoom: 14.5 };
+      const near = map.getCenter().distanceTo(new maplibregl.LngLat(place.lng, place.lat)) < GLIDE_WITHIN;
+      if (near) map.easeTo({ ...view, duration: 900 });
+      else map.jumpTo(view);
       map.triggerRepaint();
     };
 
