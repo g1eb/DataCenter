@@ -27,6 +27,9 @@
       .cash b { font: 400 78px/1 'Chewy', sans-serif; letter-spacing: 2px; color: #ffc93c; -webkit-text-stroke: 5px #4b3a2e; paint-order: stroke fill; text-shadow: 2px 2px 0 #4b3a2e, 4px 4px 0 #4b3a2e, 6px 6px 0 #4b3a2e; }
       .cash i { font: 800 28px 'Nunito', sans-serif; font-style: normal; color: #3f9d63; }
       .url { position: absolute; right: 48px; bottom: 40px; padding: 10px 24px; font: 800 28px 'Nunito', sans-serif; background: #fff6e0; border: 3px solid #4b3a2e; border-radius: 999px; box-shadow: 0 4px 0 #4b3a2e; }
+      /* The same look as the game's own tooltip (.dc-label in src/styles.css), half as big again. */
+      .quote { position: absolute; left: 885px; top: 392px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: max-content; padding: 6px 24px 11px; font: 800 20px 'Nunito', sans-serif; color: #4b3a2e; background: #fff6e0; border: 3px solid #4b3a2e; border-radius: 24px; box-shadow: 0 4px 0 #4b3a2e; }
+      .quote b { font: 400 46px/1.15 'Chewy', sans-serif; letter-spacing: 1.8px; color: #ffc93c; -webkit-text-stroke: 4px #4b3a2e; paint-order: stroke fill; text-shadow: 1px 1px 0 #4b3a2e, 2px 2px 0 #4b3a2e, 3px 3px 0 #4b3a2e, 4px 4px 0 #4b3a2e; }
       .site { position: absolute; }
       .site svg { display: block; width: 100%; height: auto; overflow: visible; }
       /* In the game these move; here each is frozen part of the way through. */
@@ -58,9 +61,9 @@
         </g>
       </svg>
 
-      <div class="site" data-tier="giga" style="left: 640px; top: 150px; width: 470px;"></div>
-      <div class="site" data-tier="colo" style="left: 1010px; top: 110px; width: 150px;"></div>
-      <div class="site" data-tier="edge" style="left: 610px; top: 330px; width: 104px;"></div>
+      <div class="site" data-tier="giga" style="left: 640px; top: 66px; width: 490px;"></div>
+      <!-- The tooltip the game shows under a site before it is built: what it would pay, and why. -->
+      <div class="quote"><b>+$4.80B/s</b><span>Wetland · homes 500 ft away · location ×2.0</span></div>
 
       <div class="copy">
         <div class="brand"><img src="/favicon.svg" alt="" /><span>A satire played on your own map</span></div>
