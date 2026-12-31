@@ -29,8 +29,15 @@
       .url { position: absolute; right: 48px; bottom: 40px; padding: 10px 24px; font: 800 28px 'Nunito', sans-serif; background: #fff6e0; border: 3px solid #4b3a2e; border-radius: 999px; box-shadow: 0 4px 0 #4b3a2e; }
       .site { position: absolute; }
       .site svg { display: block; width: 100%; height: auto; overflow: visible; }
-      /* In the game the steam is animated; here it is frozen mid-puff. */
+      /* In the game these move; here each is frozen part of the way through. */
       .dc-steam { opacity: .8; }
+      /* The trucks, some way along their roads. */
+      .dc-truck { transform: translate(calc(var(--dx) * .3), calc(var(--dy) * .3)); }
+      .dc-truck:nth-of-type(even) { transform: translate(calc(var(--dx) * .62), calc(var(--dy) * .62)); }
+      /* The crane, with its trolley halfway out and its crate on the way down. */
+      .dc-trolley { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)); }
+      .dc-cable { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(.6); }
+      .dc-load { transform: translateY(calc(var(--drop) * .47)); }
     </style>
   </head>
   <body>
