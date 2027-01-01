@@ -37,7 +37,8 @@ export function useSoundscape({ megawatts, built }) {
         const ctx = new AudioContext();
         audio.current = { ctx, sound: createSoundscape(ctx) };
         audio.current.sound.setLoad(load.current, true);
-        audio.current.sound.setMuted(quiet.current);
+        // Muting cuts the opening fade short, so only say so when it is muted.
+        if (quiet.current) audio.current.sound.setMuted(true);
         pump();
         timer = setInterval(pump, 1000);
       }

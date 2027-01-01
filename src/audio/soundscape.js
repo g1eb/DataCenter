@@ -8,6 +8,7 @@ import { takeOff } from './wetland.js';
 const FULL_LOAD = 3000;     // megawatts at which nature is all but gone
 const VOLUME = 0.7;
 const FADE = 1.2;           // seconds a change in the mix takes to settle
+const FADE_IN = 4;          // seconds the sound takes to come up when it first starts
 
 // 0 with nothing built, rising quickly at first and levelling off: the first
 // megawatt is noticed, the three-thousandth is not.
@@ -23,8 +24,12 @@ export function createSoundscape(ctx) {
   // A limiter last in line, so stacked sounds get squeezed instead of crackling.
   const limiter = ctx.createDynamicsCompressor();
   limiter.connect(ctx.destination);
+  // The sound comes up over a few seconds, never all at once: it starts the
+  // moment a new player first touches the page, and their volume may be high.
   const master = ctx.createGain();
-  master.gain.value = VOLUME;
+  master.gain.value = 0;
+  master.gain.setValueAtTime(0, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(VOLUME, ctx.currentTime + FADE_IN);
   master.connect(limiter);
 
   const natureBus = ctx.createGain();
@@ -55,6 +60,9 @@ export function createSoundscape(ctx) {
     },
 
     setMuted(muted) {
+      // Leave the opening fade where it has got to, and go on from there.
+      if (master.gain.cancelAndHoldAtTime) master.gain.cancelAndHoldAtTime(ctx.currentTime);
+      else master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(muted ? 0 : VOLUME, ctx.currentTime, 0.05);
     },
 
