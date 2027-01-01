@@ -1,4 +1,5 @@
-// Builds the project's logo and every icon file from the Hyperscale Campus sprite.
+// Builds the project's logo and every icon file from the Giga Site sprite, with
+// its crane up.
 //
 //   npm run build:icons
 //
@@ -21,16 +22,36 @@ const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const SIZE = 512;
 const GRASS = '#B0D29B';
 
+// In the game the stylesheet moves the trucks and works the crane. An icon has no
+// stylesheet, so each moving part is set down part of the way through its move.
+const part = (value, share) => (parseFloat(value) * share).toFixed(1);
+function still(markup) {
+  let trucks = 0;
+  return markup
+    // The trucks, some way along their roads.
+    .replace(/<g class="dc-truck" style="--dx:([-\d.]+)px;--dy:([-\d.]+)px[^"]*">/g,
+      (_, dx, dy) => { const along = trucks++ % 2 ? 0.62 : 0.3; return `<g transform="translate(${part(dx, along)} ${part(dy, along)})">`; })
+    // The crane: its trolley halfway out, the cable part paid out and the crate on its way down.
+    .replace(/<g class="dc-trolley" style="--dx:([-\d.]+)px;--dy:([-\d.]+)px">/, (_, dx, dy) => `<g transform="translate(${part(dx, 0.5)} ${part(dy, 0.5)})">`)
+    .replace(/(<rect class="dc-cable"[^>]*height=")([\d.]+)"/, (_, before, height) => `${before}${part(height, 0.6)}"`)
+    .replace(/<g class="dc-load" style="--drop:([-\d.]+)px">/, (_, drop) => `<g transform="translate(0 ${part(drop, 0.47)})">`)
+    // The other animation classes mean nothing here; drop them.
+    .replace(/ (class|style)="[^"]*"/g, '');
+}
+
+// The crane stands taller than the buildings, which are all the sprite's own
+// size allows for, so the artwork is set a little low to keep its top in frame.
+const HEADROOM = 0.05;      // as a share of the icon's height
+
 // The sprite on a square of grass.
 //   fill     share of the square's width the sprite takes
 //   corner   corner radius as a share of the width; 0 for platforms that round the icon themselves
 function icon({ fill, corner }) {
-  const art = sprite('hyper');
-  // Outside the game's stylesheet the animation classes mean nothing; drop them.
-  const inner = art.markup.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/ (class|style)="[^"]*"/g, '');
+  const art = sprite('giga');
+  const inner = still(art.markup.replace(/^<svg[^>]*>|<\/svg>$/g, ''));
   const scale = (SIZE * fill) / art.w;
   const x = (SIZE - art.w * scale) / 2;
-  const y = (SIZE - art.h * scale) / 2;
+  const y = (SIZE - art.h * scale) / 2 + SIZE * HEADROOM * fill;
   const r = SIZE * corner;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">`
     + `<rect width="${SIZE}" height="${SIZE}" rx="${r}" fill="${GRASS}"/>`
