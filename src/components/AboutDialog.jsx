@@ -1,6 +1,7 @@
 // Reporting on real proposals and the pushback to them. Add to this list as
 // plans become public; every entry should be a source a reader can check.
 const READING = [
+  { title: 'Groundbroken: a map of US data centers that are planned or under construction', source: 'Groundbroken (beta), each site listed with its permits, filings, news and satellite images', url: 'https://groundbroken.com/' },
   { title: "Big Tech's fast-expanding plans for data centers are running into stiff community opposition", source: 'Associated Press, January 2026', url: 'https://fortune.com/2026/01/03/data-centers-town-halls-angry-citizens-affordability-zoning-utility/' },
   { title: 'Communities call for transparency in AI data center deals', source: 'TechTarget', url: 'https://www.techtarget.com/news/Communities-call-for-transparency-in-AI-data-center-deals' },
   { title: 'How local governments are responding to data center proposals', source: 'Fortune, June 2026', url: 'https://fortune.com/2026/06/21/data-center-backlash-harvard-study-zoning-local-pushback/' },
