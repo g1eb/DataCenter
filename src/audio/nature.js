@@ -29,34 +29,37 @@ function wind(ctx, out, noise) {
   band.type = 'bandpass';
   band.frequency.value = 550;
   band.Q.value = 0.6;
+  // A breeze, not a gale: this is the first thing a new player hears, possibly
+  // with the volume turned right up, and gusting noise is easily taken for surf.
   const level = ctx.createGain();
-  level.gain.value = 0.3;
+  level.gain.value = 0.15;
   loopNoise(ctx, noise.pink).connect(band).connect(level).connect(out);
   // Gusts: louder and brighter together, on two unrelated slow cycles.
-  sway(ctx, level.gain, 0.07, 0.14);
-  sway(ctx, level.gain, 0.023, 0.08);
-  sway(ctx, band.frequency, 0.05, 220);
+  sway(ctx, level.gain, 0.07, 0.05);
+  sway(ctx, level.gain, 0.023, 0.03);
+  sway(ctx, band.frequency, 0.05, 160);
 }
 
 function surf(ctx, out, noise) {
   // The body of the wave: low rumble that swells and falls back every nine seconds or so.
-  // Kept well under the wind and the birds: the sea is in the distance, not at your feet.
+  // Kept well under the wind and the birds: the sea is in the distance, not at your
+  // feet. It only just swells, so no wave ever seems to break over the listener.
   const low = ctx.createBiquadFilter();
   low.type = 'lowpass';
-  low.frequency.value = 650;
+  low.frequency.value = 480;
   const body = ctx.createGain();
-  body.gain.value = 0.12;
+  body.gain.value = 0.05;
   loopNoise(ctx, noise.brown).connect(low).connect(body).connect(out);
-  sway(ctx, body.gain, 0.11, 0.09);
-  sway(ctx, low.frequency, 0.11, 250);
+  sway(ctx, body.gain, 0.11, 0.025);
+  sway(ctx, low.frequency, 0.11, 110);
   // The wash as it breaks: hiss on the same cycle.
   const high = ctx.createBiquadFilter();
   high.type = 'highpass';
   high.frequency.value = 2200;
   const wash = ctx.createGain();
-  wash.gain.value = 0.018;
+  wash.gain.value = 0.007;
   loopNoise(ctx, noise.pink).connect(high).connect(wash).connect(out);
-  sway(ctx, wash.gain, 0.11, 0.015);
+  sway(ctx, wash.gain, 0.11, 0.005);
 }
 
 // One whistled note sliding from one pitch to another.
